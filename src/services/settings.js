@@ -3,8 +3,6 @@ import { q, q1 } from '../lib/db/index.js';
 
 export const SETTING_DEFAULTS = {
   company_name: 'Jailoo',
-  legal_name: '[Company legal name — TBC]',
-  registration_number: '[Registration / licence number — TBC]',
   address: 'Bishkek, Kyrgyzstan',
   contact_email: 'hello@jailoo.kg',
   phone: '+996 000 000 000',
@@ -17,7 +15,6 @@ export const SETTING_DEFAULTS = {
   kgs_rate_source: 'National Bank of the Kyrgyz Republic (seed value — confirm before launch)',
   telegram_alert_mode: 'full', // 'full' | 'minimal' (§13 minimisation, Q4)
   reply_time_hours: 24,
-  policy_version: '1.0',
 };
 
 const TTL = 30_000;

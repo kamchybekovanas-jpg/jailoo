@@ -18,15 +18,12 @@ export const PAGE_DEFS = {
   tours: ['seo_title', 'seo_description', 'title', 'lead'],
   experiences: ['seo_title', 'seo_description', 'title', 'lead'],
   partners: ['seo_title', 'seo_description', 'title', 'lead', 'who_title', 'who_text', 'standards_title', 'standard_safety', 'standard_pay', 'standard_environment', 'steps_title', 'step_1', 'step_2', 'step_3', 'form_title', 'form_lead'],
-  about: ['seo_title', 'seo_description', 'title', 'lead', 'meaning_title', 'meaning_text', 'team_title', 'team_text', 'responsible_title', 'responsible_text', 'licences_title', 'licences_text'],
+  about: ['seo_title', 'seo_description', 'title', 'lead', 'meaning_title', 'meaning_text', 'team_title', 'team_text', 'responsible_title', 'responsible_text'],
   plan: ['seo_title', 'seo_description', 'title', 'lead', 'channels_title', 'channels_text', 'response_promise'],
   thank_you: ['title', 'lead', 'next_steps'],
   faq: ['seo_title', 'seo_description', 'title', 'lead'],
-  privacy: ['seo_title', 'seo_description', 'title', 'body'],
-  terms: ['seo_title', 'seo_description', 'title', 'body'],
-  cookies: ['seo_title', 'seo_description', 'title', 'body'],
 };
-export const LEGAL_PAGES = ['privacy', 'terms', 'cookies'];
+export const LEGAL_PAGES = [];
 export const MULTILINE_PAGE_FIELDS = /(_text|_lead|^lead|body|next_steps|meaning_text|who_text|responsible_text|standard_|step_|response_promise|channels_text|seo_description|hero_lead)/;
 
 // ---------------------------------------------------------------- tours

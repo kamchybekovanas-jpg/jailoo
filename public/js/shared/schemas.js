@@ -4,7 +4,7 @@ export const SLUG = '^[a-z0-9]+(-[a-z0-9]+)*$';
 export const enquirySchema = {
   $id: 'enquiry',
   type: 'object',
-  required: ['type', 'name', 'email', 'consent'],
+  required: ['type', 'name', 'email'],
   properties: {
     type: { type: 'string', enum: ['tour', 'experience', 'partner', 'general'] },
     name: { type: 'string', minLength: 2, maxLength: 120 },
@@ -18,7 +18,6 @@ export const enquirySchema = {
     travellers: { type: 'integer', minimum: 1, maximum: 20 },
     single_rooms: { type: 'integer', minimum: 0, maximum: 20, maxField: 'travellers' },
     message: { type: 'string', maxLength: 2000 },
-    consent: { type: 'boolean', const: true },
   },
   allOf: [{ if: { properties: { type: { enum: ['tour', 'experience'] } } }, then: { required: ['travellers'] } }],
 };

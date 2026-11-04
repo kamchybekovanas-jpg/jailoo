@@ -90,7 +90,6 @@ export function ackEmail(ctx, settings) {
     '',
     '—',
     `${settings.company_name} · ${L('brand.descriptor')}`,
-    `${settings.legal_name} · ${settings.registration_number}`,
     `${settings.address} · ${settings.contact_email} · ${settings.phone}`,
   ]
     .filter((x) => x !== null)
@@ -108,7 +107,6 @@ ${est ? `<p style="color:#5B6670;font-size:14px">${escapeHtml(L('pricing.disclai
 ${wa ? `<p><a href="${escapeHtml(wa)}" style="color:#1F6F78">${escapeHtml(L('email.ack.whatsapp'))}</a></p>` : ''}
 <hr style="border:0;border-top:1px solid #E2DCCF;margin:24px 0">
 <p style="font-size:13px;color:#5B6670">${escapeHtml(settings.company_name)} · ${escapeHtml(L('brand.descriptor'))}<br>
-${escapeHtml(settings.legal_name)} · ${escapeHtml(settings.registration_number)}<br>
 ${escapeHtml(settings.address)} · ${escapeHtml(settings.contact_email)} · ${escapeHtml(settings.phone)}</p>
 </div></body></html>`;
   return { subject, text: textBody, html };

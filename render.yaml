@@ -1,146 +1,21 @@
-# Render Blueprint — infrastructure as code (§16). Plan IDs follow Render's current
-# naming: compute 0.5c-512mb (≈ USD 7/month), Postgres 0.1c-256mb (≈ USD 6/month).
-# Production deploys by manual promotion; staging auto-deploys from main.
-# Cost at launch: 2 web + 1 worker + 2 Postgres ≈ USD 33/month (ceiling USD 60).
-# Staging runs the outbox worker in-process (RUN_WORKER_IN_WEB=true) to save cost.
-# Variables marked `sync: false` are asked for in the Render dashboard on first deploy;
-# they can stay empty for a first preview (alerts are then retried and logged).
-
-envVarGroups:
-  - name: jailoo-prod-shared
-    envVars:
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: EMAIL_PROVIDER
-        value: resend
-  - name: jailoo-staging-shared
-    envVars:
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: EMAIL_PROVIDER
-        value: log
+# Render Blueprint — free demo deployment (one web service + free PostgreSQL).
+# On every start: migrations → demo content (only if the database is empty) → web server.
+# The outbox worker runs inside the web process. Email and Telegram are optional:
+# without keys, notifications are only logged and enquiries still appear in the back office.
+#
+# Free tier notes: the service sleeps after 15 minutes without visitors and wakes in about
+# a minute; the free database expires after 30 days (then create a new one or upgrade).
 
 services:
-  # ---------------------------------------------------------------- production
   - type: web
-    name: jailoo-web
+    name: jailoo
     runtime: node
     region: frankfurt
-    plan: 0.5c-512mb
-    branch: main
-    autoDeploy: false # manual promotion after UAT on staging
-    buildCommand: npm install --omit=dev && npm run build
-    preDeployCommand: npm run migrate
-    startCommand: npm start
-    healthCheckPath: /healthz
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NODE_VERSION
-        value: '24'
-      - key: TRUST_PROXY
-        value: 'true'
-      - key: PUBLIC_BASE_URL
-        sync: false # e.g. https://jailoo.kg (or the onrender.com address at first)
-      - key: ADMIN_BOOTSTRAP_EMAIL
-        sync: false
-      - key: DATABASE_URL
-        fromDatabase:
-          name: jailoo-db
-          property: connectionString
-      - fromGroup: jailoo-prod-shared
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false
-      - key: TELEGRAM_OPS_CHAT_ID
-        sync: false
-      - key: EMAIL_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      - key: STAFF_NOTIFY_EMAIL
-        sync: false
-      - key: OWNER_ALERT_EMAIL
-        sync: false
-      - key: TURNSTILE_SITE_KEY
-        sync: false
-      - key: TURNSTILE_SECRET_KEY
-        sync: false
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
-        sync: false
-      - key: SENTRY_DSN
-        sync: false
-
-  - type: worker
-    name: jailoo-worker
-    runtime: node
-    region: frankfurt
-    plan: 0.5c-512mb
-    branch: main
-    autoDeploy: false
-    buildCommand: npm install --omit=dev
-    startCommand: npm run worker
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NODE_VERSION
-        value: '24'
-      - key: SERVICE_NAME
-        value: jailoo-worker
-      - key: PUBLIC_BASE_URL
-        sync: false
-      - key: DATABASE_URL
-        fromDatabase:
-          name: jailoo-db
-          property: connectionString
-      - fromGroup: jailoo-prod-shared
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false
-      - key: TELEGRAM_OPS_CHAT_ID
-        sync: false
-      - key: EMAIL_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      - key: STAFF_NOTIFY_EMAIL
-        sync: false
-      - key: OWNER_ALERT_EMAIL
-        sync: false
-      - key: TURNSTILE_SITE_KEY
-        sync: false
-      - key: TURNSTILE_SECRET_KEY
-        sync: false
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
-        sync: false
-      - key: SENTRY_DSN
-        sync: false
-
-  # ---------------------------------------------------------------- staging
-  - type: web
-    name: jailoo-staging-web
-    runtime: node
-    region: frankfurt
-    plan: 0.5c-512mb
+    plan: free
     branch: main
     autoDeploy: true
     buildCommand: npm install --omit=dev && npm run build
-    preDeployCommand: npm run migrate
-    startCommand: npm start
+    startCommand: npm run migrate && npm run seed && npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV
@@ -149,34 +24,22 @@ services:
         value: '24'
       - key: TRUST_PROXY
         value: 'true'
-      - key: NOINDEX_ALL
-        value: 'true'
       - key: RUN_WORKER_IN_WEB
         value: 'true'
-      - key: PUBLIC_BASE_URL
-        sync: false # e.g. https://staging.jailoo.kg
-      - key: ADMIN_BOOTSTRAP_EMAIL
-        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
-          name: jailoo-staging-db
+          name: jailoo-db
           property: connectionString
-      - fromGroup: jailoo-staging-shared
+      - key: ADMIN_EMAIL
+        sync: false # your email — the back-office login
+      - key: ADMIN_PASSWORD
+        sync: false # at least 12 characters
+      # Optional — leave empty for the demo:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
-        sync: false
-      - key: BASIC_AUTH_USER
-        sync: false
-      - key: BASIC_AUTH_PASS
-        sync: false
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
         sync: false
 
 databases:
@@ -184,13 +47,5 @@ databases:
     databaseName: jailoo
     user: jailoo
     region: frankfurt
-    plan: 0.1c-256mb
+    plan: free
     postgresMajorVersion: '16'
-    ipAllowList: [] # private network only
-  - name: jailoo-staging-db
-    databaseName: jailoo_staging
-    user: jailoo
-    region: frankfurt
-    plan: 0.1c-256mb
-    postgresMajorVersion: '16'
-    ipAllowList: []

@@ -96,7 +96,6 @@ function init(form) {
       delete v.single_rooms;
       if (type === 'partner') delete v.travellers;
     }
-    v.consent = form.querySelector('#f-consent')?.checked ? 'true' : '';
     return v;
   };
   const schemaInput = (v) => Object.fromEntries(Object.entries(v).filter(([k]) => k in schema.properties));
@@ -270,7 +269,7 @@ function init(form) {
     submit.textContent = data.sending;
     status.textContent = data.sending;
     const turnstile = form.querySelector('[name="cf-turnstile-response"]');
-    const payload = { ...v, consent: true };
+    const payload = { ...v };
     if (turnstile) payload['cf-turnstile-response'] = turnstile.value;
     try {
       const res = await fetch('/api/v1/enquiries', {

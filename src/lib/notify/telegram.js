@@ -6,7 +6,7 @@ export const sentTelegram = []; // used in development/tests when no token is co
 
 export async function sendTelegram(text, { chatId = config.telegram.chatId } = {}) {
   if (!config.telegram.token) {
-    if (config.isProd) throw new Error('TELEGRAM_BOT_TOKEN is not configured');
+    // Telegram is optional: without a token alerts are only logged (and visible in the back office).
     sentTelegram.push({ chatId, text, at: new Date() });
     if (!config.isTest) log.info({ chars: text.length }, 'telegram (dev log driver) — not actually sent');
     return 'dev';

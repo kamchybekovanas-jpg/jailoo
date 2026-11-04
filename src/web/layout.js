@@ -68,7 +68,6 @@ export function footer(ctx, lang, settings) {
       <div>
         <p class="wordmark wordmark--footer"><span class="wordmark__name">JAILOO</span><span class="wordmark__desc">${t(lang, 'brand.descriptor')}</span></p>
         <p class="small">${settings.address}</p>
-        <p class="small">${t(lang, 'footer.registration')}: ${settings.legal_name} · ${settings.registration_number}</p>
       </div>
       <div>
         <h2 class="label">${t(lang, 'footer.contact')}</h2>
@@ -83,10 +82,10 @@ export function footer(ctx, lang, settings) {
       <div>
         <h2 class="label">${t(lang, 'footer.legal')}</h2>
         <ul class="footer-list">
+          <li><a href="/${lang}/tours">${t(lang, 'nav.tours')}</a></li>
+          <li><a href="/${lang}/experiences">${t(lang, 'nav.experiences')}</a></li>
+          <li><a href="/${lang}/about">${t(lang, 'nav.about')}</a></li>
           <li><a href="/${lang}/faq">${t(lang, 'nav.faq')}</a></li>
-          <li><a href="/${lang}/privacy">${t(lang, 'footer.privacy')}</a></li>
-          <li><a href="/${lang}/terms">${t(lang, 'footer.terms')}</a></li>
-          <li><a href="/${lang}/cookies">${t(lang, 'footer.cookies')}</a></li>
         </ul>
       </div>
       <div>

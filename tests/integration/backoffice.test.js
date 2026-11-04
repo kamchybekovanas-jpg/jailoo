@@ -25,7 +25,7 @@ const post = (path, form = {}) => owner.c.req(path, { method: 'POST', form: { _c
 const loc = (r) => decodeURIComponent(r.headers.get('location') || '');
 
 test('every back-office screen renders for the owner', async () => {
-  for (const p of ['/admin', '/admin/enquiries', '/admin/tours', '/admin/tours/new', `/admin/tours/${fx.tourId}`, '/admin/experiences', '/admin/experiences/new', '/admin/pages', '/admin/pages/home', '/admin/pages/privacy', '/admin/faq', '/admin/faq/new', '/admin/testimonials', '/admin/testimonials/new', '/admin/media', '/admin/translations', '/admin/settings', '/admin/users', '/admin/audit', '/admin/audit?entity=tour&id=1', '/admin/privacy', '/admin/privacy?email=x@y.z', '/admin/account']) {
+  for (const p of ['/admin', '/admin/enquiries', '/admin/tours', '/admin/tours/new', `/admin/tours/${fx.tourId}`, '/admin/experiences', '/admin/experiences/new', '/admin/pages', '/admin/pages/home', '/admin/pages/about', '/admin/faq', '/admin/faq/new', '/admin/testimonials', '/admin/testimonials/new', '/admin/media', '/admin/translations', '/admin/settings', '/admin/users', '/admin/audit', '/admin/audit?entity=tour&id=1', '/admin/account']) {
     const r = await owner.c.req(p);
     assert.equal(r.status, 200, p);
     const body = await r.text();
@@ -91,17 +91,15 @@ test('experiences: create, publish, unpublish', async () => {
 });
 
 test('pages: save a draft, publish, version restore', async () => {
-  const form = { version: '1.1', effective_date: '2026-12-01' };
-  for (const l of ['en', 'ru', 'ky']) Object.assign(form, { [`i18n[${l}][title]`]: `Privacy ${l}`, [`i18n[${l}][body]`]: `## Updated ${l}\n\nNew text.`, [`i18n[${l}][seo_title]`]: 'P', [`i18n[${l}][seo_description]`]: 'P' });
-  await post('/admin/pages/privacy', form);
-  assert.doesNotMatch(await (await fetch(`${srv.base}/en/privacy`)).text(), /Updated en/);
-  await post('/admin/pages/privacy/publish');
-  const live = await (await fetch(`${srv.base}/en/privacy`)).text();
-  assert.match(live, /Updated en/);
-  assert.match(live, /Version 1\.1/);
-  const v = await q("SELECT id FROM entity_versions WHERE entity = 'page' AND entity_id = (SELECT id FROM pages WHERE key = 'privacy') ORDER BY id LIMIT 1");
-  await post(`/admin/versions/${v[0].id}/restore`, { back: '/admin/pages/privacy' });
-  assert.doesNotMatch(await (await fetch(`${srv.base}/en/privacy`)).text(), /Updated en/);
+  const form = {};
+  for (const l of ['en', 'ru', 'ky']) Object.assign(form, { [`i18n[${l}][title]`]: `About ${l} updated`, [`i18n[${l}][lead]`]: 'Lead', [`i18n[${l}][seo_title]`]: 'A', [`i18n[${l}][seo_description]`]: 'A' });
+  await post('/admin/pages/about', form);
+  assert.doesNotMatch(await (await fetch(`${srv.base}/en/about`)).text(), /About en updated/);
+  await post('/admin/pages/about/publish');
+  assert.match(await (await fetch(`${srv.base}/en/about`)).text(), /About en updated/);
+  const v = await q("SELECT id FROM entity_versions WHERE entity = 'page' AND entity_id = (SELECT id FROM pages WHERE key = 'about') ORDER BY id LIMIT 1");
+  await post(`/admin/versions/${v[0].id}/restore`, { back: '/admin/pages/about' });
+  assert.doesNotMatch(await (await fetch(`${srv.base}/en/about`)).text(), /About en updated/);
 });
 
 test('FAQ and testimonials: CRUD; sample reviews can never be published', async () => {
@@ -234,18 +232,11 @@ test('forgot password sends a single-use reset link that sets a new password', a
   assert.equal((await c.req(`/admin/reset/${token}`)).status, 410, 'single use');
 });
 
-test('account password change and privacy export/delete', async () => {
+test('account password change', async () => {
   let r = await post('/admin/account/password', { current: 'wrong', password: 'another long passphrase' });
   assert.match(loc(r), /incorrect/);
   r = await post('/admin/account/password', { current: 'correct horse battery staple', password: 'another long passphrase' });
   assert.match(loc(r), /ok=password/);
-  await fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'general', name: 'Privacy Person', email: 'gdpr@example.com', consent: true }) });
-  const exp = await post('/admin/privacy/export', { email: 'gdpr@example.com' });
-  const data = JSON.parse(await exp.text());
-  assert.equal(data.length, 1);
-  assert.equal(data[0].ip_hash, undefined);
-  await post('/admin/privacy/delete', { email: 'gdpr@example.com' });
-  assert.equal((await q("SELECT count(*)::int AS n FROM enquiries WHERE email = 'gdpr@example.com'"))[0].n, 0);
 });
 
 test('admin JSON API: session, lists, enquiry patch, CSV export', async () => {
@@ -253,7 +244,7 @@ test('admin JSON API: session, lists, enquiry patch, CSV export', async () => {
   for (const p of ['/api/v1/admin/session', '/api/v1/admin/tours', '/api/v1/admin/experiences', '/api/v1/admin/pages', '/api/v1/admin/media', '/api/v1/admin/users', '/api/v1/admin/enquiries']) {
     assert.equal((await owner.c.req(p, { headers: H })).status, 200, p);
   }
-  await fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'general', name: 'Api Person', email: 'api@example.com', consent: true }) });
+  await fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'general', name: 'Api Person', email: 'api@example.com' }) });
   const ref = (await q("SELECT reference FROM enquiries WHERE email = 'api@example.com'"))[0].reference;
   let r = await owner.c.req(`/api/v1/admin/enquiries/${ref}`, { method: 'PATCH', json: { status: 'won', note: 'Booked' }, headers: H });
   assert.equal((await r.json()).status, 'won');

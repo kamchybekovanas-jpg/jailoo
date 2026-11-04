@@ -59,7 +59,7 @@ after(async () => {
   stub.close();
 });
 
-const enquiry = (extra = {}) => ({ type: 'general', name: 'Test Person', email: 'person@example.com', message: 'Hello', consent: true, lang: 'en', ...extra });
+const enquiry = (extra = {}) => ({ type: 'general', name: 'Test Person', email: 'person@example.com', message: 'Hello', lang: 'en', ...extra });
 const post = (body) => fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 test('AT-09: no Turnstile token → rejected, nothing stored or notified', async () => {

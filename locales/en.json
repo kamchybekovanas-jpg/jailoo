@@ -25,12 +25,8 @@
   },
   "footer": {
     "contact": "Contact",
-    "legal": "Legal",
+    "legal": "Information",
     "follow": "Follow",
-    "privacy": "Privacy policy",
-    "terms": "Terms and cancellation",
-    "cookies": "Cookie notice",
-    "registration": "Registration",
     "rights": "All prices are estimates until confirmed in writing.",
     "made_in": "Made in Bishkek"
   },
@@ -245,8 +241,6 @@
     "phone_hint": "International format, e.g. +49 151 2345 6789",
     "message": "Message",
     "message_hint": "Dates, pace, special interests, dietary needs… ({max} characters max.)",
-    "consent": "I agree that Jailoo stores my details to reply to this enquiry, as described in the {privacy}.",
-    "consent_link": "privacy policy",
     "honeypot": "Leave this field empty",
     "submit": "Send enquiry",
     "sending": "Sending…",
@@ -261,7 +255,6 @@
     "required": "This field is required.",
     "type": "Please enter a valid value.",
     "enum": "Please choose one of the options.",
-    "const": "Please tick this box to continue.",
     "minLength": "Please enter at least {limit} characters.",
     "maxLength": "Please keep this under {limit} characters.",
     "format": "Please enter a valid email address.",
@@ -288,13 +281,7 @@
     "group_visas": "Visas and entry",
     "group_season": "Best season",
     "group_altitude": "Altitude and fitness",
-    "group_payment": "Payment",
-    "group_cancellation": "Cancellation",
     "group_safety": "Safety and insurance"
-  },
-  "legal": {
-    "version": "Version {version}",
-    "effective": "Effective {date}"
   },
   "reviews": {
     "rating": "{rating} out of 5"

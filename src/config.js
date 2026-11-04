@@ -21,7 +21,7 @@ export const config = Object.freeze({
   isTest: NODE_ENV === 'test',
   port: int(env.PORT, 3000),
   host: env.HOST || '0.0.0.0',
-  publicBaseUrl: (env.PUBLIC_BASE_URL || `http://localhost:${int(env.PORT, 3000)}`).replace(/\/$/, ''),
+  publicBaseUrl: (env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${int(env.PORT, 3000)}`).replace(/\/$/, ''),
   databaseUrl: requireInProd('DATABASE_URL', 'postgres://jailoo:jailoo@localhost:5432/jailoo'),
   dbPoolMax: int(env.DB_POOL_MAX, 10),
   sessionSecret: requireInProd('SESSION_SECRET', 'dev-only-session-secret-change-me-0123456789'),
@@ -65,7 +65,9 @@ export const config = Object.freeze({
     plausibleDomain: env.PLAUSIBLE_DOMAIN || '',
     plausibleScript: env.PLAUSIBLE_SCRIPT_URL || 'https://plausible.io/js/script.tagged-events.js',
   },
-  adminBootstrapEmail: env.ADMIN_BOOTSTRAP_EMAIL || '',
+  adminBootstrapEmail: env.ADMIN_BOOTSTRAP_EMAIL || env.ADMIN_EMAIL || '',
+  // Demo hosting without email: create the first owner with this password (2FA is set up at first sign-in).
+  adminBootstrapPassword: env.ADMIN_PASSWORD || '',
   logLevel: env.LOG_LEVEL || (NODE_ENV === 'test' ? 'silent' : 'info'),
   // Random per-process value used only when nothing else is configured (tests).
   instanceId: randomBytes(4).toString('hex'),

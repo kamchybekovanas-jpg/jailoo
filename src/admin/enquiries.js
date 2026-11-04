@@ -177,7 +177,6 @@ export function registerEnquiryAdmin(router, { guard }) {
             <dt>Estimate at submission</dt><dd>${est ? (est.custom_quote ? `Custom quote (over ${est.custom_quote_over})` : html`${money(est.total_cents)} <span class="muted small">(${est.basis}, ${est.season}, tier ${est.tier.min_pax}–${est.tier.max_pax} at ${money(est.per_person_cents)}/pp${est.singles ? `, ${est.singles} × ${money(est.single_supplement_cents)}` : ''}) — non-binding snapshot</span>`) : '—'}</dd>
             <dt>Message</dt><dd class="pre">${e.message || '—'}</dd>
             <dt>Source</dt><dd>${Object.entries(e.utm || {}).map(([k, v]) => `${k}=${v}`).join(' · ') || '—'}${e.referrer ? html`<br><span class="small muted">${e.referrer}</span>` : ''}</dd>
-            <dt>Consent</dt><dd>${fmtDate(e.consent_at)} · privacy policy v${e.policy_version}</dd>
             <dt>Bot check</dt><dd>${e.turnstile_status}${e.turnstile_status === 'unverified' ? ' — Cloudflare was unavailable; check manually' : ''}</dd>
           </dl>
           <h2>Notifications</h2>

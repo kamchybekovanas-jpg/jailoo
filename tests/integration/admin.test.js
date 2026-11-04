@@ -80,7 +80,7 @@ test('CSRF and Origin are required for state-changing admin requests', async () 
 });
 
 test('AT-11: a published price change updates card, tour page and quote; earlier enquiry snapshots stay unchanged', async () => {
-  const before = await (await fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'tour', name: 'Snap Shot', email: 'snap@example.com', tour: 'ala-kul-pass-trek', travellers: 4, consent: true }) })).json();
+  const before = await (await fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'tour', name: 'Snap Shot', email: 'snap@example.com', tour: 'ala-kul-pass-trek', travellers: 4 }) })).json();
   const { c, csrf } = await signedIn(srv.base, { email: 'editor2@jailoo.test', role: 'editor' });
   const r = await c.req(`/admin/tours/${fx.tourId}/prices`, {
     method: 'POST',

@@ -72,7 +72,7 @@ export function enquiryForm(o) {
     tours: Object.fromEntries(
       tours.map((x) => [x.slug, { departures: x.departures.filter((d) => d.status !== 'full').map((d) => ({ id: d.id, label: `${formatDateRange(lang, d.start_date, d.end_date)} · ${t(lang, 'common.seats_left', { count: d.seats_left })}` })), max: x.tiers.length ? Math.max(...x.tiers.map((r) => r.max_pax)) : 0 }]),
     ),
-    messages: Object.fromEntries(['required', 'type', 'enum', 'const', 'minLength', 'maxLength', 'format', 'pattern', 'pattern_phone', 'pattern_month', 'minimum', 'maximum', 'maxField'].map((k) => [k, t(lang, `validation.${k}`)])),
+    messages: Object.fromEntries(['required', 'type', 'enum', 'minLength', 'maxLength', 'format', 'pattern', 'pattern_phone', 'pattern_month', 'minimum', 'maximum', 'maxField'].map((k) => [k, t(lang, `validation.${k}`)])),
     errorsTitle: t(lang, 'form.errors_title'),
     genericError: t(lang, 'form.error_generic'),
     botError: t(lang, 'form.error_bot'),
@@ -86,9 +86,6 @@ export function enquiryForm(o) {
         <ul>${errors.map((e) => html`<li><a href="#f-${e.field}">${t(lang, `form.${e.field}`)}: ${errorMessage(lang, e)}</a></li>`)}</ul>
       </div>`
     : html`<div class="form-errors" role="alert" tabindex="-1" data-error-summary hidden></div>`;
-
-  const privacyLink = html`<a href="/${lang}/privacy" target="_blank" rel="noopener">${t(lang, 'form.consent_link')}</a>`;
-  const consentText = t(lang, 'form.consent', { privacy: '\u0000' }).split('\u0000');
 
   return html`<form class="enquiry" method="post" action="${o.action}" novalidate data-enquiry-form data-mode="${mode}">
     <script type="application/json" data-enquiry-data>${jsonScript(clientData)}</script>
@@ -196,13 +193,6 @@ export function enquiryForm(o) {
         <textarea id="f-message" name="message" rows="5" maxlength="2000" data-counter${inv('message', 'hint-message')}>${v.message || ''}</textarea>
         <p class="field__hint" id="hint-message">${t(lang, 'form.message_hint', { max: 2000 })} <span data-counter-out aria-live="polite"></span></p>
         ${err('message')}
-      </div>
-      <div class="field field--check">
-        <label class="check" for="f-consent">
-          <input id="f-consent" name="consent" type="checkbox" value="true" required${inv('consent')}>
-          <span>${consentText[0]}${privacyLink}${consentText[1] || ''}</span>
-        </label>
-        ${err('consent')}
       </div>
       ${turnstile ? html`<div class="cf-turnstile" data-sitekey="${turnstile}" data-language="${lang}" data-size="flexible"></div>` : ''}
       ${errFor('turnstile') ? html`<p class="field__error">${t(lang, 'form.error_bot')}</p>` : ''}

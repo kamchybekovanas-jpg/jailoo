@@ -111,9 +111,9 @@ export async function submitEnquiry(input, meta) {
       const row = (
         await c.query(
           `INSERT INTO enquiries (reference, type, name, email, phone, tour_id, departure_id, experience_id, preferred_month,
-             travellers, single_rooms, message, language, consent_at, policy_version, estimate_snapshot, utm, referrer,
+             travellers, single_rooms, message, language, estimate_snapshot, utm, referrer,
              turnstile_status, idempotency_key, ip_hash)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now(), $14, $15::jsonb, $16::jsonb, $17, $18, $19, $20)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, $14::jsonb, $15::jsonb, $16, $17, $18, $19)
            RETURNING id, reference`,
           [
             reference,
@@ -129,7 +129,6 @@ export async function submitEnquiry(input, meta) {
             value.single_rooms ?? null,
             value.message || null,
             lang,
-            String(settings.policy_version || '1.0'),
             estimate ? JSON.stringify(estimate) : null,
             JSON.stringify(utm),
             typeof input.referrer === 'string' ? input.referrer.slice(0, 300) : meta.referrer?.slice(0, 300) || null,

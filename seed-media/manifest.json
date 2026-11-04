@@ -1,0 +1,395 @@
+[
+  {
+    "name": "valley-horses",
+    "width": 1400,
+    "height": 934,
+    "variants": [
+      {
+        "w": 480,
+        "format": "avif",
+        "key": "media/seed/valley-horses-480.avif",
+        "bytes": 11084
+      },
+      {
+        "w": 480,
+        "format": "webp",
+        "key": "media/seed/valley-horses-480.webp",
+        "bytes": 14968
+      },
+      {
+        "w": 480,
+        "format": "jpg",
+        "key": "media/seed/valley-horses-480.jpg",
+        "bytes": 20070
+      },
+      {
+        "w": 960,
+        "format": "avif",
+        "key": "media/seed/valley-horses-960.avif",
+        "bytes": 41019
+      },
+      {
+        "w": 960,
+        "format": "webp",
+        "key": "media/seed/valley-horses-960.webp",
+        "bytes": 56330
+      },
+      {
+        "w": 960,
+        "format": "jpg",
+        "key": "media/seed/valley-horses-960.jpg",
+        "bytes": 74367
+      },
+      {
+        "w": 1400,
+        "format": "avif",
+        "key": "media/seed/valley-horses-1400.avif",
+        "bytes": 92473
+      },
+      {
+        "w": 1400,
+        "format": "webp",
+        "key": "media/seed/valley-horses-1400.webp",
+        "bytes": 111568
+      },
+      {
+        "w": 1400,
+        "format": "jpg",
+        "key": "media/seed/valley-horses-1400.jpg",
+        "bytes": 172947
+      }
+    ],
+    "i18n": {
+      "en": {
+        "alt": "Horses grazing in a green mountain valley below a snow-capped peak",
+        "caption": "Tian Shan, Kyrgyzstan"
+      },
+      "ru": {
+        "alt": "Лошади пасутся в зелёной горной долине под заснеженной вершиной",
+        "caption": "Тянь-Шань, Кыргызстан"
+      },
+      "ky": {
+        "alt": "Карлуу чокунун этегиндеги жашыл өрөөндө оттоп жүргөн жылкылар",
+        "caption": "Теңир-Тоо, Кыргызстан"
+      }
+    }
+  },
+  {
+    "name": "forest-horses",
+    "width": 960,
+    "height": 760,
+    "variants": [
+      {
+        "w": 480,
+        "format": "avif",
+        "key": "media/seed/forest-horses-480.avif",
+        "bytes": 15466
+      },
+      {
+        "w": 480,
+        "format": "webp",
+        "key": "media/seed/forest-horses-480.webp",
+        "bytes": 22120
+      },
+      {
+        "w": 480,
+        "format": "jpg",
+        "key": "media/seed/forest-horses-480.jpg",
+        "bytes": 27485
+      },
+      {
+        "w": 960,
+        "format": "avif",
+        "key": "media/seed/forest-horses-960.avif",
+        "bytes": 62730
+      },
+      {
+        "w": 960,
+        "format": "webp",
+        "key": "media/seed/forest-horses-960.webp",
+        "bytes": 79624
+      },
+      {
+        "w": 960,
+        "format": "jpg",
+        "key": "media/seed/forest-horses-960.jpg",
+        "bytes": 114769
+      }
+    ],
+    "i18n": {
+      "en": {
+        "alt": "Spruce forest and grazing horses on a high summer pasture",
+        "caption": "Tian Shan, Kyrgyzstan"
+      },
+      "ru": {
+        "alt": "Еловый лес и пасущиеся лошади на летнем горном пастбище",
+        "caption": "Тянь-Шань, Кыргызстан"
+      },
+      "ky": {
+        "alt": "Бийик жайлоодогу карагай токою жана оттоп жүргөн жылкылар",
+        "caption": "Теңир-Тоо, Кыргызстан"
+      }
+    }
+  },
+  {
+    "name": "river-valley",
+    "width": 1440,
+    "height": 1800,
+    "variants": [
+      {
+        "w": 480,
+        "format": "avif",
+        "key": "media/seed/river-valley-480.avif",
+        "bytes": 15562
+      },
+      {
+        "w": 480,
+        "format": "webp",
+        "key": "media/seed/river-valley-480.webp",
+        "bytes": 22024
+      },
+      {
+        "w": 480,
+        "format": "jpg",
+        "key": "media/seed/river-valley-480.jpg",
+        "bytes": 30484
+      },
+      {
+        "w": 960,
+        "format": "avif",
+        "key": "media/seed/river-valley-960.avif",
+        "bytes": 56068
+      },
+      {
+        "w": 960,
+        "format": "webp",
+        "key": "media/seed/river-valley-960.webp",
+        "bytes": 76250
+      },
+      {
+        "w": 960,
+        "format": "jpg",
+        "key": "media/seed/river-valley-960.jpg",
+        "bytes": 108019
+      },
+      {
+        "w": 1440,
+        "format": "avif",
+        "key": "media/seed/river-valley-1440.avif",
+        "bytes": 139773
+      },
+      {
+        "w": 1440,
+        "format": "webp",
+        "key": "media/seed/river-valley-1440.webp",
+        "bytes": 213290
+      },
+      {
+        "w": 1440,
+        "format": "jpg",
+        "key": "media/seed/river-valley-1440.jpg",
+        "bytes": 247495
+      }
+    ],
+    "i18n": {
+      "en": {
+        "alt": "A river winding through a green valley towards a sunlit peak",
+        "caption": "Tian Shan, Kyrgyzstan"
+      },
+      "ru": {
+        "alt": "Река петляет по зелёной долине к освещённой солнцем вершине",
+        "caption": "Тянь-Шань, Кыргызстан"
+      },
+      "ky": {
+        "alt": "Күн нуруна чөмүлгөн чокуну көздөй жашыл өрөөндөн ийрелеңдеп аккан дарыя",
+        "caption": "Теңир-Тоо, Кыргызстан"
+      }
+    }
+  },
+  {
+    "name": "jeep-river",
+    "width": 2100,
+    "height": 1400,
+    "variants": [
+      {
+        "w": 480,
+        "format": "avif",
+        "key": "media/seed/jeep-river-480.avif",
+        "bytes": 8841
+      },
+      {
+        "w": 480,
+        "format": "webp",
+        "key": "media/seed/jeep-river-480.webp",
+        "bytes": 12762
+      },
+      {
+        "w": 480,
+        "format": "jpg",
+        "key": "media/seed/jeep-river-480.jpg",
+        "bytes": 18782
+      },
+      {
+        "w": 960,
+        "format": "avif",
+        "key": "media/seed/jeep-river-960.avif",
+        "bytes": 30853
+      },
+      {
+        "w": 960,
+        "format": "webp",
+        "key": "media/seed/jeep-river-960.webp",
+        "bytes": 45696
+      },
+      {
+        "w": 960,
+        "format": "jpg",
+        "key": "media/seed/jeep-river-960.jpg",
+        "bytes": 65366
+      },
+      {
+        "w": 1440,
+        "format": "avif",
+        "key": "media/seed/jeep-river-1440.avif",
+        "bytes": 63565
+      },
+      {
+        "w": 1440,
+        "format": "webp",
+        "key": "media/seed/jeep-river-1440.webp",
+        "bytes": 93404
+      },
+      {
+        "w": 1440,
+        "format": "jpg",
+        "key": "media/seed/jeep-river-1440.jpg",
+        "bytes": 135808
+      },
+      {
+        "w": 2100,
+        "format": "avif",
+        "key": "media/seed/jeep-river-2100.avif",
+        "bytes": 141815
+      },
+      {
+        "w": 2100,
+        "format": "webp",
+        "key": "media/seed/jeep-river-2100.webp",
+        "bytes": 234032
+      },
+      {
+        "w": 2100,
+        "format": "jpg",
+        "key": "media/seed/jeep-river-2100.jpg",
+        "bytes": 282097
+      }
+    ],
+    "i18n": {
+      "en": {
+        "alt": "Two travellers on a 4×4 by a river, with a snowy mountain range behind",
+        "caption": "Tian Shan, Kyrgyzstan"
+      },
+      "ru": {
+        "alt": "Двое путешественников на внедорожнике у реки, позади снежный хребет",
+        "caption": "Тянь-Шань, Кыргызстан"
+      },
+      "ky": {
+        "alt": "Дарыянын жээгиндеги жол тандабас унаадагы эки саякатчы, артында карлуу кырка тоолор",
+        "caption": "Теңир-Тоо, Кыргызстан"
+      }
+    }
+  },
+  {
+    "name": "snowy-range",
+    "width": 1700,
+    "height": 1000,
+    "variants": [
+      {
+        "w": 480,
+        "format": "avif",
+        "key": "media/seed/snowy-range-480.avif",
+        "bytes": 10650
+      },
+      {
+        "w": 480,
+        "format": "webp",
+        "key": "media/seed/snowy-range-480.webp",
+        "bytes": 15298
+      },
+      {
+        "w": 480,
+        "format": "jpg",
+        "key": "media/seed/snowy-range-480.jpg",
+        "bytes": 20632
+      },
+      {
+        "w": 960,
+        "format": "avif",
+        "key": "media/seed/snowy-range-960.avif",
+        "bytes": 34129
+      },
+      {
+        "w": 960,
+        "format": "webp",
+        "key": "media/seed/snowy-range-960.webp",
+        "bytes": 51172
+      },
+      {
+        "w": 960,
+        "format": "jpg",
+        "key": "media/seed/snowy-range-960.jpg",
+        "bytes": 69919
+      },
+      {
+        "w": 1440,
+        "format": "avif",
+        "key": "media/seed/snowy-range-1440.avif",
+        "bytes": 66871
+      },
+      {
+        "w": 1440,
+        "format": "webp",
+        "key": "media/seed/snowy-range-1440.webp",
+        "bytes": 97014
+      },
+      {
+        "w": 1440,
+        "format": "jpg",
+        "key": "media/seed/snowy-range-1440.jpg",
+        "bytes": 138301
+      },
+      {
+        "w": 1700,
+        "format": "avif",
+        "key": "media/seed/snowy-range-1700.avif",
+        "bytes": 105535
+      },
+      {
+        "w": 1700,
+        "format": "webp",
+        "key": "media/seed/snowy-range-1700.webp",
+        "bytes": 176056
+      },
+      {
+        "w": 1700,
+        "format": "jpg",
+        "key": "media/seed/snowy-range-1700.jpg",
+        "bytes": 203193
+      }
+    ],
+    "i18n": {
+      "en": {
+        "alt": "Snow-covered peaks rising above a wide green valley",
+        "caption": "Tian Shan, Kyrgyzstan"
+      },
+      "ru": {
+        "alt": "Заснеженные вершины над широкой зелёной долиной",
+        "caption": "Тянь-Шань, Кыргызстан"
+      },
+      "ky": {
+        "alt": "Кең жашыл өрөөндүн үстүндөгү карлуу чокулар",
+        "caption": "Теңир-Тоо, Кыргызстан"
+      }
+    }
+  }
+]

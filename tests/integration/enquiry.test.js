@@ -24,7 +24,7 @@ after(async () => {
 });
 beforeEach(() => srv.app.limiter.reset());
 
-const valid = () => ({ type: 'tour', name: 'Anna Keller', email: 'Anna@Example.com', phone: '+49 151 2345 6789', tour: 'ala-kul-pass-trek', departure: fx.departureId, travellers: 4, single_rooms: 1, message: "We'd like an extra day in Karakol.", consent: true, lang: 'ru', utm_source: 'google', utm_medium: 'organic' });
+const valid = () => ({ type: 'tour', name: 'Anna Keller', email: 'Anna@Example.com', phone: '+49 151 2345 6789', tour: 'ala-kul-pass-trek', departure: fx.departureId, travellers: 4, single_rooms: 1, message: "We'd like an extra day in Karakol.", lang: 'ru', utm_source: 'google', utm_medium: 'organic' });
 const post = (body, headers = {}) =>
   fetch(`${srv.base}/api/v1/enquiries`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
@@ -40,8 +40,6 @@ test('AT-06: valid enquiry → 201 with reference, stored before notifications, 
   assert.equal(row.email, 'anna@example.com');
   assert.equal(row.estimate_snapshot.total_cents, 396000);
   assert.deepEqual(row.utm, { utm_source: 'google', utm_medium: 'organic' });
-  assert.equal(row.policy_version, '1.0');
-  assert.ok(row.consent_at);
   const jobs = await q('SELECT kind, status FROM outbox_jobs WHERE enquiry_id = $1 ORDER BY kind', [row.id]);
   assert.deepEqual(jobs.map((j) => j.status), ['pending', 'pending', 'pending']);
   await runOnce();
@@ -76,12 +74,12 @@ test('AT-09: honeypot is rejected and never notified', async () => {
 });
 
 test('validation errors are returned per field in the visitor language', async () => {
-  const res = await post({ type: 'tour', name: '', email: 'bad', travellers: 25, consent: false, lang: 'ru' });
+  const res = await post({ type: 'tour', name: '', email: 'bad', travellers: 25, lang: 'ru' });
   assert.equal(res.status, 422);
   const body = await res.json();
   assert.equal(res.headers.get('content-type').split(';')[0], 'application/problem+json');
   const fields = body.errors.map((e) => e.field);
-  assert.deepEqual(fields, ['name', 'email', 'travellers', 'consent']); // form order
+  assert.deepEqual(fields, ['name', 'email', 'travellers']); // form order
   assert.match(body.errors[0].message, /[а-я]/);
 });
 
@@ -92,13 +90,13 @@ test('rate limit: 5 enquiries per 10 minutes per IP', async () => {
 });
 
 test('no-JavaScript form: POST → 303 to thank-you; invalid → 422 page with errors and values kept', async () => {
-  const form = new URLSearchParams({ type: 'general', name: 'Nurlan', email: 'nurlan@example.kg', message: 'Hi', consent: 'true', idempotency_key: 'nojs-key-0001', lang: 'ky' });
+  const form = new URLSearchParams({ type: 'general', name: 'Nurlan', email: 'nurlan@example.kg', message: 'Hi', idempotency_key: 'nojs-key-0001', lang: 'ky' });
   const ok = await fetch(`${srv.base}/ky/plan-your-trip`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form, redirect: 'manual' });
   assert.equal(ok.status, 303);
   assert.match(ok.headers.get('location'), /^\/ky\/plan-your-trip\/thank-you\?ref=JL-/);
   const thanks = await (await fetch(srv.base + ok.headers.get('location'))).text();
   assert.match(thanks, /data-reference>JL-/);
-  const bad = new URLSearchParams({ type: 'tour', name: 'Nurlan', email: 'nope', consent: '', travellers: '2', idempotency_key: 'nojs-key-0002' });
+  const bad = new URLSearchParams({ type: 'tour', name: 'Nurlan', email: 'nope', travellers: '2', idempotency_key: 'nojs-key-0002' });
   const r = await fetch(`${srv.base}/en/plan-your-trip`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: bad, redirect: 'manual' });
   assert.equal(r.status, 422);
   const page = await r.text();
@@ -108,7 +106,7 @@ test('no-JavaScript form: POST → 303 to thank-you; invalid → 422 page with e
 });
 
 test('partner application is stored with type partner', async () => {
-  const res = await post({ type: 'partner', name: 'Guesthouse Ak-Suu', email: 'host@example.kg', message: 'Guesthouse in Ak-Suu, 6 rooms', consent: true, lang: 'en' });
+  const res = await post({ type: 'partner', name: 'Guesthouse Ak-Suu', email: 'host@example.kg', message: 'Guesthouse in Ak-Suu, 6 rooms', lang: 'en' });
   assert.equal(res.status, 201);
   const { reference } = await res.json();
   assert.equal((await q('SELECT type FROM enquiries WHERE reference = $1', [reference]))[0].type, 'partner');

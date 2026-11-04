@@ -16,7 +16,7 @@ after(async () => {
 });
 const get = (p, h = {}) => fetch(srv.base + p, { headers: h, redirect: 'manual' });
 
-const PAGES = ['/', '/tours', '/tours/ala-kul-pass-trek', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/privacy', '/terms', '/cookies'];
+const PAGES = ['/', '/tours', '/tours/ala-kul-pass-trek', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq'];
 
 test('AT-01: every public page returns 200 in EN, RU and KY with the right lang and no raw keys', async () => {
   for (const lang of ['en', 'ru', 'ky']) {
@@ -120,9 +120,4 @@ test('JSON-LD: TravelAgency, TouristTrip with Offer, FAQPage', async () => {
   assert.match(tour, /"@type":"TouristTrip"/);
   assert.match(tour, /"@type":"Offer","price":890,"priceCurrency":"USD"/);
   assert.match(await (await get('/en/faq')).text(), /"@type":"FAQPage"/);
-});
-
-test('legal links get the language prefix', async () => {
-  const body = await (await get('/ky/terms')).text();
-  assert.match(body, /href="\/ky\/privacy"/);
 });

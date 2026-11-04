@@ -1,6 +1,5 @@
 // Public pages (§7). Every page exists at /{lang}/{slug} and is server-rendered.
 import { html, raw, paragraphs, lines } from '../lib/html.js';
-import { markdown } from '../lib/markdown.js';
 import { t, formatUsd, formatDate, formatDateRange, formatNumber, monthName, seasonLabel, formatKgs } from '../lib/i18n.js';
 import { tr, trList } from '../services/i18n-content.js';
 import { config } from '../config.js';
@@ -579,11 +578,6 @@ export function aboutPage({ ctx, lang, cat, settings }) {
     <h2 id="h-resp" class="h2">${P('responsible_title')}</h2>
     <ul class="ticks">${lines(P('responsible_text')).map((x) => html`<li>${icon('leaf', { size: 20 })}<span>${x}</span></li>`)}</ul>
   </section>
-  <section class="section wrap narrow" aria-labelledby="h-lic">
-    <h2 id="h-lic" class="h2">${P('licences_title')}</h2>
-    <div class="prose">${paragraphs(P('licences_text'))}</div>
-    <p class="small">${settings.legal_name} · ${settings.registration_number}</p>
-  </section>
   <section class="section section--cta">
     <div class="wrap cta"><p><a class="btn btn--primary btn--lg" href="/${lang}/plan-your-trip">${t(lang, 'about.plan')}</a></p></div>
   </section>`;
@@ -646,7 +640,7 @@ export function thankYouPage({ ctx, lang, cat, settings }) {
 
 // ------------------------------------------------------------------ FAQ
 
-export const FAQ_GROUPS = ['visas', 'season', 'altitude', 'payment', 'cancellation', 'safety'];
+export const FAQ_GROUPS = ['visas', 'season', 'altitude', 'safety'];
 
 export function faqPage({ ctx, lang, cat, settings }) {
   const P = (f) => pc(cat, 'faq', lang, f);
@@ -677,25 +671,6 @@ export function faqPage({ ctx, lang, cat, settings }) {
   </div>
   <section class="section section--cta"><div class="wrap cta"><p><a class="btn btn--primary btn--lg" href="/${lang}/plan-your-trip">${t(lang, 'nav.plan')}</a></p></div></section>`;
   return page({ ctx, lang, settings, title: P('seo_title'), description: P('seo_description'), body, pageName: 'faq', jsonld: [faqLd, breadcrumbJsonLd(crumbs)] });
-}
-
-// ------------------------------------------------------------------ legal
-
-export function legalPage({ ctx, lang, cat, settings, key }) {
-  const p = cat.pages[key];
-  const P = (f) => tr(p?.i18n, lang, f);
-  const crumbs = [
-    { name: t(lang, 'nav.home'), href: `/${lang}/` },
-    { name: P('title'), href: `/${lang}/${key}` },
-  ];
-  const body = html`
-  <article class="wrap narrow legal">
-    ${breadcrumbs(lang, crumbs)}
-    <h1 class="h1">${P('title')}</h1>
-    <p class="small muted">${p?.version ? t(lang, 'legal.version', { version: p.version }) : ''}${p?.effective_date ? html` · ${t(lang, 'legal.effective', { date: formatDate(lang, p.effective_date) })}` : ''}</p>
-    <div class="prose prose--legal">${markdown(String(P('body')).replace(/\]\(\/(?!en\/|ru\/|ky\/)([a-z-]+)\)/g, `](/${lang}/$1)`))}</div>
-  </article>`;
-  return page({ ctx, lang, settings, title: P('seo_title') || P('title'), description: P('seo_description'), body, pageName: `legal-${key}`, jsonld: [breadcrumbJsonLd(crumbs)] });
 }
 
 // ------------------------------------------------------------------ errors

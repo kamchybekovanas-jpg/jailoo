@@ -495,7 +495,7 @@ export function registerContentAdmin(router, { guard }) {
         ${csrfField(ctx)}
         ${isLegal ? html`<div class="grid-3">${field('Version', input('version', p.version, { id: 'ver' }), { id: 'ver' })}${field('Effective date', input('effective_date', p.effective_date, { id: 'eff', type: 'date' }), { id: 'eff' })}</div>` : ''}
         ${i18nRows('i18n', p.i18n, fields, { multiline, rows: { body: 18 } })}
-        <p class="af__hint">Lists: one item per line. Legal body supports ## headings, - lists, **bold** and [links](/privacy).</p>
+        <p class="af__hint">Lists: one item per line.</p>
         <button class="abtn abtn--primary" type="submit">Save draft</button>
       </form>
       <section class="panel"><h2>Version history</h2>${versionsTable(ctx, versions, `/admin/pages/${key}`)}</section>`,
@@ -528,7 +528,7 @@ export function registerContentAdmin(router, { guard }) {
       fields: FIELDS.faq,
       list: (r, tr) => `${tr?.en?.question || `#${r.id}`} (${r.group_key})`,
       columns: (r) => [
-        field('Group', select('group_key', r.group_key, ['visas', 'season', 'altitude', 'payment', 'cancellation', 'safety'].map((g) => [g, g]), { id: 'g' }), { id: 'g' }),
+        field('Group', select('group_key', r.group_key, ['visas', 'season', 'altitude', 'safety'].map((g) => [g, g]), { id: 'g' }), { id: 'g' }),
         field('Sort order', input('sort_order', r.sort_order ?? 100, { id: 'so', type: 'number' }), { id: 'so' }),
       ],
       save: (b) => ({ cols: ['group_key', 'sort_order'], vals: [b.group_key, Number(b.sort_order) || 100] }),

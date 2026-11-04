@@ -1,4 +1,4 @@
-// Media library + rights register, translations/glossary, settings, users, audit, privacy requests.
+// Media library + rights register, translations/glossary, settings, users, audit log.
 import { html } from '../lib/html.js';
 import { q, q1, tx } from '../lib/db/index.js';
 import { config, LANGS } from '../config.js';
@@ -8,7 +8,6 @@ import { imagesAvailable } from '../lib/images.js';
 import { getSettings, setSetting, SETTING_DEFAULTS } from '../services/settings.js';
 import { listUsers, inviteUser, updateUser, deleteUser, createUserToken, ROLES } from '../services/auth.js';
 import { listAudit, audit } from '../services/audit.js';
-import { findByEmail, exportPersonData, deletePersonData } from '../services/enquiries.js';
 import { invalidateCatalogue } from '../services/catalogue.js';
 import { mediaUrl } from '../web/ui.js';
 import { getGapReport } from './gaps.js';
@@ -166,8 +165,6 @@ export function registerSystemAdmin(router, { guard }) {
   // ================================================================ settings (owner)
   const SETTING_FORM = [
     ['company_name', 'Company name'],
-    ['legal_name', 'Legal name (footer, emails)'],
-    ['registration_number', 'Registration / licence number'],
     ['address', 'Address'],
     ['contact_email', 'Public contact email'],
     ['phone', 'Phone (international format)'],
@@ -175,7 +172,6 @@ export function registerSystemAdmin(router, { guard }) {
     ['telegram_username', 'Telegram username (without @)'],
     ['instagram_url', 'Instagram URL'],
     ['reply_time_hours', 'Promised reply time (hours)', 'number'],
-    ['policy_version', 'Current privacy policy version (stored with each enquiry)'],
     ['kgs_rate', 'KGS per 1 USD (reference rate)', 'number'],
     ['kgs_rate_date', 'Reference rate date', 'date'],
     ['kgs_rate_source', 'Reference rate source'],
@@ -368,45 +364,5 @@ export function registerSystemAdmin(router, { guard }) {
       </tbody></table>`,
       }),
     );
-  });
-
-  // ================================================================ privacy requests (§13)
-  router.get('/admin/privacy', async (ctx) => {
-    if (!(await guard(ctx, ROLE_CAN.owner))) return;
-    const email = String(ctx.query.email || '').trim().slice(0, 200);
-    const found = email ? await findByEmail(email) : null;
-    ctx.html(
-      200,
-      adminPage({
-        ctx,
-        title: 'Privacy requests',
-        active: '/admin/privacy',
-        body: html`<h1>Privacy requests</h1>
-      <p>Answer access and deletion requests within 30 days. Enquiries are anonymised automatically 24 months after the last contact; spam is deleted after 30 days.</p>
-      <form method="get" class="afilters">${field('Person’s email', input('email', email, { id: 'pe', type: 'email', required: true }), { id: 'pe' })}<button class="abtn abtn--primary" type="submit">Find</button></form>
-      ${found
-        ? found.length
-          ? html`<p>${found.length} enquiry(ies): ${found.map((f) => html`<a href="/admin/enquiries/${f.reference}">${f.reference}</a> `)}</p>
-          <form method="post" action="/admin/privacy/export" class="inline-form">${csrfField(ctx)}<input type="hidden" name="email" value="${email}"><button class="abtn" type="submit">Export JSON</button></form>
-          <form method="post" action="/admin/privacy/delete" class="inline-form" data-confirm="Permanently delete all enquiries of this person?">${csrfField(ctx)}<input type="hidden" name="email" value="${email}"><button class="abtn abtn--ghost" type="submit">Delete all</button></form>`
-          : html`<p>No enquiries found for this email.</p>`
-        : ''}`,
-      }),
-    );
-  });
-  router.post('/admin/privacy/export', async (ctx) => {
-    if (!(await guard(ctx, ROLE_CAN.owner))) return;
-    const b = await ctx.body();
-    const data = await exportPersonData(b.email);
-    await audit({ userId: ctx.state.user.id, action: 'privacy_export', entity: 'enquiry', diff: { count: data.length } });
-    ctx.header('content-disposition', 'attachment; filename="jailoo-personal-data.json"');
-    ctx.send(200, JSON.stringify(data, null, 2), 'application/json; charset=utf-8');
-  });
-  router.post('/admin/privacy/delete', async (ctx) => {
-    if (!(await guard(ctx, ROLE_CAN.owner))) return;
-    const b = await ctx.body();
-    const refs = await deletePersonData(b.email);
-    await audit({ userId: ctx.state.user.id, action: 'privacy_delete', entity: 'enquiry', diff: { references: refs } });
-    ctx.redirect('/admin/privacy?ok=deleted', 303);
   });
 }

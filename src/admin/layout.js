@@ -25,7 +25,6 @@ const NAV = [
   ['/admin/settings', 'Settings', ROLE_CAN.owner],
   ['/admin/users', 'Users', ROLE_CAN.owner],
   ['/admin/audit', 'Audit log', ROLE_CAN.owner],
-  ['/admin/privacy', 'Privacy requests', ROLE_CAN.owner],
 ];
 
 const FLASH = {

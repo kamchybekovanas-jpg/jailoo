@@ -5,14 +5,10 @@ import { getPool, q, q1, tx, closeDb } from '../src/lib/db/index.js';
 import { migrate } from '../src/lib/db/migrate.js';
 import { saveTranslations, FIELDS } from '../src/services/i18n-content.js';
 import { saveTourWorking, publishTour, saveExperienceWorking, publishExperience, savePageWorking, publishPage } from '../src/services/content.js';
-import { storage } from '../src/lib/storage.js';
-import { processUpload, imagesAvailable } from '../src/lib/images.js';
-import { landscapeSvg } from './lib/placeholder-art.js';
 import tours from './seed-data/tours.js';
 import { regions, places, experiences, faq, pages, glossary, sampleTestimonials } from './seed-data/content.js';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
-const require = createRequire(import.meta.url);
 const RESET = process.argv.includes('--reset');
 const ROUTES = {
   'ala-kul-pass-trek': ['karakol', 'ala-kul'],
@@ -24,28 +20,32 @@ const ROUTES = {
 const VALID_FROM = '2026-11-01';
 const VALID_TO = '2027-12-31';
 
-function loadSharp() {
-  try {
-    return require('sharp');
-  } catch {
-    return require(`${process.env.HOME}/.npm-global/lib/node_modules/sharp`);
-  }
-}
+const manifest = JSON.parse(readFileSync(new URL('../seed-media/manifest.json', import.meta.url), 'utf8'));
+const photoIds = {};
 
-async function placeholderImage(seed, i18n, { lake = true } = {}) {
-  const sharp = loadSharp();
-  const label = 'Placeholder illustration — replace with a licensed photo';
-  const png = await sharp(Buffer.from(landscapeSvg(seed, { lake, label }))).jpeg({ quality: 90 }).toBuffer();
-  const processed = await processUpload(png);
-  for (const f of processed.files) await storage.put(f.key, f.data, f.contentType);
+async function photo(name) {
+  if (photoIds[name]) return photoIds[name];
+  const m = manifest.find((x) => x.name === name);
+  if (!m) throw new Error(`Unknown seed photo ${name}`);
   const row = await q1(
-    `INSERT INTO media (storage_key, original_name, mime, width, height, bytes, variants, credit, licence, is_placeholder)
-     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,true) RETURNING id`,
-    [processed.key, `${seed}.jpg`, processed.mime, processed.width, processed.height, processed.bytes, JSON.stringify(processed.variants), 'Jailoo (placeholder illustration)', 'Placeholder — replace before launch'],
+    `INSERT INTO media (storage_key, original_name, mime, width, height, bytes, variants, credit, licence)
+     VALUES ($1,$2,'image/jpeg',$3,$4,$5,$6::jsonb,$7,$8) RETURNING id`,
+    [`media/seed/${m.name}`, `${m.name}.jpg`, m.width, m.height, m.variants.reduce((a, v) => a + v.bytes, 0), JSON.stringify(m.variants), 'Jailoo', 'Provided by the site owner'],
   );
-  await tx((c) => saveTranslations(c, 'media', row.id, i18n, FIELDS.media.fields));
+  await tx((c) => saveTranslations(c, 'media', row.id, m.i18n, FIELDS.media.fields));
+  photoIds[name] = row.id;
   return row.id;
 }
+
+// Hero photo first, then the gallery, per tour.
+const TOUR_PHOTOS = {
+  'ala-kul-pass-trek': ['valley-horses', 'river-valley', 'snowy-range'],
+  'song-kul-nomad-circuit': ['jeep-river', 'forest-horses', 'river-valley'],
+  'issyk-kul-grand-loop': ['river-valley', 'jeep-river', 'valley-horses'],
+  'jyrgalan-valleys': ['forest-horses', 'valley-horses', 'snowy-range'],
+  'kel-suu-frontier-lake': ['snowy-range', 'jeep-river', 'river-valley'],
+};
+const EXPERIENCE_PHOTOS = { 'horse-riding': 'valley-horses', 'jeti-oguz-day-trek': 'river-valley' };
 
 async function main() {
   const pool = getPool();
@@ -55,7 +55,6 @@ async function main() {
     console.log('Content already seeded — use `npm run seed -- --reset` to replace it.');
     return;
   }
-  if (!imagesAvailable()) throw new Error('sharp is required to seed placeholder images (npm install)');
   if (RESET) {
     await pool.query(`UPDATE enquiries SET tour_id = NULL, departure_id = NULL, experience_id = NULL`);
     await pool.query(`TRUNCATE tours, experiences, faq_items, testimonials, pages, regions, places, glossary, media, entity_versions RESTART IDENTITY CASCADE`);
@@ -82,14 +81,8 @@ async function main() {
   // Tours with placeholder images, itinerary, tiers, supplements, departures
   const tourIds = {};
   for (const t of tours) {
-    const title = (l) => t.i18n[l].title;
-    const shot = (n, l) => ({ en: `Placeholder illustration of mountain scenery for ${title('en')} (${n})`, ru: `Иллюстрация-заглушка: горный пейзаж, «${title('ru')}» (${n})`, ky: `Убактылуу сүрөт: тоо көрүнүшү, «${title('ky')}» (${n})` })[l];
     const mediaIds = [];
-    for (let n = 1; n <= 3; n++) {
-      mediaIds.push(
-        await placeholderImage(`${t.slug}-${n}`, Object.fromEntries(['en', 'ru', 'ky'].map((l) => [l, { alt: shot(n, l), caption: t.i18n[l].start_point }])), { lake: n !== 2 }),
-      );
-    }
+    for (const name of TOUR_PHOTOS[t.slug] || ['valley-horses']) mediaIds.push(await photo(name));
     const data = {
       ...t,
       region_id: regionIds[t.region],
@@ -115,6 +108,7 @@ async function main() {
     const id = await saveExperienceWorking(null, {
       ...x,
       region_id: regionIds[x.region],
+      media_id: EXPERIENCE_PHOTOS[x.slug] ? await photo(EXPERIENCE_PHOTOS[x.slug]) : null,
       addable_to_tours: (x.addable_to_tours || []).map((s) => tourIds[s]).filter(Boolean),
       from_price_usd: x.from_price_usd,
     });
@@ -123,11 +117,11 @@ async function main() {
   console.log(`experiences ${experiences.length} published`);
 
   // FAQ
-  for (const f of faq) {
+  for (const f of faq.filter((x) => !['payment', 'cancellation'].includes(x.group))) {
     const row = await q1("INSERT INTO faq_items (group_key, sort_order, status) VALUES ($1,$2,'published') RETURNING id", [f.group, f.sort_order ?? 100]);
     await tx((c) => saveTranslations(c, 'faq', row.id, f.i18n, FIELDS.faq.fields));
   }
-  console.log(`faq ${faq.length}`);
+  console.log(`faq ${(await q('SELECT count(*)::int AS n FROM faq_items'))[0].n}`);
 
   // Sample testimonials stay drafts — never published as genuine reviews.
   for (const s of sampleTestimonials) {
@@ -139,12 +133,12 @@ async function main() {
   }
 
   // Pages
-  for (const [key, p] of Object.entries(pages)) {
+  for (const [key, p] of Object.entries(pages).filter(([k]) => !['privacy', 'terms', 'cookies'].includes(k))) {
     const { version, effective_date, ...i18n } = p;
     await savePageWorking(key, { version, effective_date, i18n });
     await publishPage(key);
   }
-  console.log(`pages ${Object.keys(pages).length} published`);
+  console.log(`pages ${(await q('SELECT count(*)::int AS n FROM pages'))[0].n} published`);
 }
 
 main()

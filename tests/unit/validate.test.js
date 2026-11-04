@@ -3,22 +3,16 @@ import assert from 'node:assert/strict';
 import { validate } from '../../public/js/shared/validate.js';
 import { enquirySchema, quoteSchema } from '../../public/js/shared/schemas.js';
 
-const ok = { type: 'tour', name: 'Anna Keller', email: 'anna@example.com', travellers: '4', single_rooms: '1', consent: 'true' };
+const ok = { type: 'tour', name: 'Anna Keller', email: 'anna@example.com', travellers: '4', single_rooms: '1' };
 
 test('a valid enquiry passes and is coerced', () => {
   const r = validate(enquirySchema, ok);
   assert.equal(r.valid, true, JSON.stringify(r.errors));
   assert.equal(r.value.travellers, 4);
-  assert.equal(r.value.consent, true);
-});
-
-test('consent must be ticked', () => {
-  const r = validate(enquirySchema, { ...ok, consent: '' });
-  assert.deepEqual(r.errors.map((e) => [e.field, e.keyword]), [['consent', 'const']]);
 });
 
 test('required fields and form-order errors', () => {
-  const r = validate(enquirySchema, { type: 'tour', consent: 'true' });
+  const r = validate(enquirySchema, { type: 'tour' });
   assert.deepEqual(r.errors.map((e) => e.field), ['name', 'email', 'travellers']);
 });
 

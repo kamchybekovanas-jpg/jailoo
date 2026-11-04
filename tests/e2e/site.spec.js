@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const LANGS = ['en', 'ru', 'ky'];
-const PAGES = ['/', '/tours', '/tours/ala-kul-pass-trek', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/privacy'];
+const PAGES = ['/', '/tours', '/tours/ala-kul-pass-trek', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq'];
 
 for (const lang of LANGS) {
   for (const p of PAGES) {
@@ -54,8 +54,6 @@ test('AT-04 + AT-15: keyboard-only enquiry with live estimate and accessible err
   await page.keyboard.press('Tab');
   await page.keyboard.type('keyboard@example.com');
   await page.fill('#f-message', 'Testing with the keyboard only.');
-  await page.locator('#f-consent').focus();
-  await page.keyboard.press('Space');
   await page.locator('[data-submit]').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/thank-you\?ref=JL-\d{4}-\d{5}/);

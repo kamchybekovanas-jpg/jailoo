@@ -4,9 +4,15 @@ import { q1 } from '../lib/db/index.js';
 import { getCatalogue, getTourPreview } from '../services/catalogue.js';
 import { getSettings } from '../services/settings.js';
 import { submitEnquiry, EnquiryRejected } from '../services/enquiries.js';
-import { loadTourWorking, LEGAL_PAGES } from '../services/content.js';
+import { loadTourWorking } from '../services/content.js';
 import { outboxHealth } from '../services/outbox.js';
 import { storage } from '../lib/storage.js';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SEED_MEDIA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../seed-media');
+const SEED_TYPES = { avif: 'image/avif', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 import { escapeHtml } from '../lib/html.js';
 import * as P from './pages.js';
 
@@ -79,7 +85,7 @@ export function registerPublicRoutes(router, { limiter }) {
   });
 
   // Bare paths without language (e.g. /tours) → negotiated language.
-  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/privacy', '/terms', '/cookies']) {
+  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq']) {
     router.get(p, (ctx) => ctx.redirect(`/${negotiateLang(ctx)}${p}${ctx.url.search}`, 302));
   }
 
@@ -153,15 +159,6 @@ export function registerPublicRoutes(router, { limiter }) {
     sendPage(ctx, P.faqPage(await base(ctx)));
   });
 
-  for (const key of LEGAL_PAGES) {
-    router.get(`/:lang/${key}`, async (ctx) => {
-      if (!LANGS.includes(ctx.params.lang)) return null;
-      const b = await base(ctx);
-      if (!b.cat.pages[key]) return null;
-      sendPage(ctx, P.legalPage({ ...b, key }));
-    });
-  }
-
   // ------------------------------------------------------------ SEO
   router.get('/robots.txt', (ctx) => {
     const body = config.noindexAll
@@ -173,7 +170,7 @@ export function registerPublicRoutes(router, { limiter }) {
 
   router.get('/sitemap.xml', async (ctx) => {
     const cat = await getCatalogue();
-    const paths = ['/', '/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', ...LEGAL_PAGES.filter((k) => cat.pages[k]).map((k) => `/${k}`), ...cat.tours.map((x) => `/tours/${x.slug}`)];
+    const paths = ['/', '/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', ...cat.tours.map((x) => `/tours/${x.slug}`)];
     const lastmod = (p) => {
       const slug = p.startsWith('/tours/') ? p.slice(7) : null;
       const tour = slug ? cat.toursBySlug.get(slug) : null;
@@ -195,7 +192,15 @@ export function registerPublicRoutes(router, { limiter }) {
   router.get('/media/*', async (ctx) => {
     const key = `media/${ctx.params.wild}`;
     if (!/^media\/[\w\-/]+\.(avif|webp|jpg|png)$/.test(key) || key.includes('..')) return null;
-    const obj = await storage.get(key);
+    let obj = await storage.get(key);
+    if (!obj && key.startsWith('media/seed/')) {
+      // Demo photos ship with the code (seed-media/), so they survive ephemeral disks.
+      try {
+        obj = { data: await readFile(path.join(SEED_MEDIA_DIR, key)), contentType: SEED_TYPES[key.split('.').pop()] };
+      } catch {
+        obj = null;
+      }
+    }
     if (!obj) return null;
     ctx.header('cache-control', 'public, max-age=31536000, immutable');
     ctx.header('x-content-type-options', 'nosniff');
