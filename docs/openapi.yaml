@@ -1,0 +1,222 @@
+openapi: 3.1.0
+info:
+  title: Jailoo API
+  version: 1.0.0
+  description: |
+    JSON over HTTPS under /api/v1. Errors use RFC 9457 `application/problem+json`.
+    Money is integer cents with a currency code. Timestamps are ISO 8601 UTC.
+    Admin endpoints need a staff session cookie (`jl_sid`), a same-origin `Origin`
+    header and the `X-CSRF-Token` header for state-changing requests.
+servers:
+  - url: https://jailoo.kg
+tags:
+  - name: Public
+  - name: Admin
+components:
+  schemas:
+    Money:
+      type: object
+      required: [amount_cents, currency]
+      properties:
+        amount_cents: { type: integer, example: 89000 }
+        currency: { type: string, enum: [USD] }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              keyword: { type: string }
+              message: { type: string }
+    TourSummary:
+      type: object
+      properties:
+        slug: { type: string, example: ala-kul-pass-trek }
+        code: { type: string, example: JL-T01 }
+        title: { type: string }
+        summary: { type: string }
+        region: { type: object, properties: { slug: { type: string }, name: { type: string } } }
+        duration_days: { type: integer }
+        difficulty: { type: string, enum: [easy, moderate, challenging, strenuous] }
+        max_altitude_m: { type: integer }
+        group_max: { type: integer }
+        season_months: { type: array, items: { type: integer, minimum: 1, maximum: 12 } }
+        activities: { type: array, items: { type: string } }
+        from_price: { $ref: '#/components/schemas/Money' }
+        url: { type: string, format: uri }
+        image: { type: object, properties: { url: { type: string }, alt: { type: string }, credit: { type: string } } }
+    Quote:
+      type: object
+      properties:
+        tour: { type: string }
+        currency: { type: string, enum: [USD] }
+        travellers: { type: integer }
+        singles: { type: integer }
+        season: { type: string, enum: [peak, shoulder] }
+        basis: { type: string, enum: [from, estimate], description: '"from" when no date was chosen' }
+        custom_quote: { type: boolean, description: true when travellers exceed the largest tier }
+        per_person_cents: { type: [integer, 'null'] }
+        single_supplement_cents: { type: integer }
+        total_cents: { type: [integer, 'null'], example: 396000 }
+        tier: { type: [object, 'null'], properties: { season: { type: string }, min_pax: { type: integer }, max_pax: { type: integer } } }
+        kgs: { type: object, properties: { total: { type: integer }, rate: { type: number }, rate_date: { type: string, format: date } } }
+        disclaimer: { type: string }
+        display: { type: object, description: Localised strings for the estimate panel }
+    EnquiryInput:
+      type: object
+      required: [type, name, email, consent]
+      properties:
+        type: { type: string, enum: [tour, experience, partner, general] }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 200 }
+        phone: { type: string, pattern: '^\+[1-9][0-9 ()\-]{6,28}$' }
+        tour: { type: string, description: Tour slug; unknown slugs are ignored }
+        departure: { type: integer }
+        interest: { type: string, description: Experience slug }
+        month: { type: string, pattern: '^20\d\d-(0[1-9]|1[0-2])$' }
+        travellers: { type: integer, minimum: 1, maximum: 20, description: Required for tour and experience enquiries }
+        single_rooms: { type: integer, minimum: 0, maximum: 20 }
+        message: { type: string, maxLength: 2000 }
+        consent: { type: boolean, const: true }
+        lang: { type: string, enum: [en, ru, ky] }
+        cf-turnstile-response: { type: string }
+        website: { type: string, description: Honeypot — must be empty }
+        utm_source: { type: string }
+        utm_medium: { type: string }
+        utm_campaign: { type: string }
+  parameters:
+    Lang:
+      name: lang
+      in: query
+      schema: { type: string, enum: [en, ru, ky], default: en }
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: jl_sid
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+paths:
+  /healthz:
+    get:
+      tags: [Public]
+      summary: Liveness — the process is up
+      responses: { '200': { description: OK } }
+  /readyz:
+    get:
+      tags: [Public]
+      summary: Readiness — the database is reachable; outbox health
+      responses: { '200': { description: Ready }, '503': { description: Not ready } }
+  /api/v1/tours:
+    get:
+      tags: [Public]
+      summary: Published tour list
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+        - { name: region, in: query, schema: { type: string } }
+        - { name: month, in: query, schema: { type: integer, minimum: 1, maximum: 12 } }
+        - { name: difficulty, in: query, schema: { type: string } }
+        - { name: duration, in: query, schema: { type: string, enum: [short, medium, long] } }
+        - { name: activity, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [price, duration] } }
+      responses:
+        '200':
+          description: Tours
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/TourSummary' } }, next_cursor: { type: ['string', 'null'] } } }
+  /api/v1/tours/{slug}:
+    get:
+      tags: [Public]
+      summary: Tour detail with itinerary, price tiers and open departures
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200': { description: Tour }
+        '404': { description: Not found, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /api/v1/quote:
+    get:
+      tags: [Public]
+      summary: Server-side estimate (60 requests/min/IP)
+      parameters:
+        - { name: tour, in: query, required: true, schema: { type: string } }
+        - { name: travellers, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 20 } }
+        - { name: singles, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: departure, in: query, schema: { type: integer } }
+        - { name: month, in: query, schema: { type: string, example: '2027-07' } }
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200': { description: Estimate, content: { application/json: { schema: { $ref: '#/components/schemas/Quote' } } } }
+        '422': { description: Invalid parameters, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '429': { description: Rate limited }
+  /api/v1/enquiries:
+    post:
+      tags: [Public]
+      summary: Store an enquiry (5 per 10 min per IP). Notifications are sent afterwards by the outbox worker.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 100 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EnquiryInput' } } }
+      responses:
+        '201':
+          description: Stored
+          content: { application/json: { schema: { type: object, properties: { reference: { type: string, example: JL-2026-00042 }, created: { type: boolean }, thank_you_url: { type: string } } } } }
+        '200': { description: Same Idempotency-Key within 10 minutes — the original reference is returned }
+        '422': { description: Validation failed, spam or bot check failed, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '429': { description: Rate limited }
+  /api/v1/admin/auth/login:
+    post:
+      tags: [Admin]
+      summary: Password step (10 attempts / 15 min / IP; lockout after 5 failures)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string }, password: { type: string } } } } } }
+      responses: { '200': { description: Second factor required }, '401': { description: Invalid }, '423': { description: Locked } }
+  /api/v1/admin/auth/verify-2fa:
+    post:
+      tags: [Admin]
+      summary: TOTP step; rotates the session
+      security: [{ session: [], csrf: [] }]
+      responses: { '200': { description: Signed in } }
+  /api/v1/admin/auth/logout:
+    post: { tags: [Admin], summary: Revoke the session server-side, security: [{ session: [], csrf: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/session:
+    get: { tags: [Admin], summary: Current user, role and CSRF token, security: [{ session: [] }], responses: { '200': { description: OK }, '401': { description: Not signed in } } }
+  /api/v1/admin/tours:
+    get: { tags: [Admin], summary: List tours (owner, editor), security: [{ session: [] }], responses: { '200': { description: OK }, '403': { description: Role not allowed } } }
+    post: { tags: [Admin], summary: Create a tour (draft), security: [{ session: [], csrf: [] }], responses: { '201': { description: Created } } }
+  /api/v1/admin/tours/{id}:
+    get: { tags: [Admin], summary: Working copy with completeness and publish problems, security: [{ session: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
+    patch: { tags: [Admin], summary: Update the working copy (basics, i18n, days, tiers, supplements), security: [{ session: [], csrf: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK }, '403': { description: Role not allowed } } }
+    delete: { tags: [Admin], summary: Delete (owner only), security: [{ session: [], csrf: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
+  /api/v1/admin/tours/{id}/publish:
+    post: { tags: [Admin], summary: Publish the working copy and record a version, security: [{ session: [], csrf: [] }], parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Published }, '422': { description: Blocked (e.g. image without KY alt text) } } }
+  /api/v1/admin/experiences:
+    get: { tags: [Admin], security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/pages:
+    get: { tags: [Admin], security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/media:
+    get: { tags: [Admin], security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/translations:
+    get: { tags: [Admin], summary: Translation gap report, security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/settings:
+    get: { tags: [Admin], summary: Owner only, security: [{ session: [] }], responses: { '200': { description: OK } } }
+    patch: { tags: [Admin], summary: Owner only, security: [{ session: [], csrf: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/users:
+    get: { tags: [Admin], summary: Owner only, security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/enquiries:
+    get: { tags: [Admin], summary: Inbox (filters status, type, q; cursor pagination), security: [{ session: [] }], responses: { '200': { description: OK } } }
+  /api/v1/admin/enquiries/{reference}:
+    get: { tags: [Admin], security: [{ session: [] }], parameters: [{ name: reference, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '404': { description: Not found } } }
+    patch: { tags: [Admin], summary: Status, assignee, note (owner, coordinator), security: [{ session: [], csrf: [] }], parameters: [{ name: reference, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '422': { description: e.g. Lost without a reason } } }
+  /api/v1/admin/enquiries/export.csv:
+    get: { tags: [Admin], summary: CSV export (owner, coordinator), security: [{ session: [] }], responses: { '200': { description: CSV, content: { text/csv: {} } } } }

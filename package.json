@@ -1,0 +1,36 @@
+{
+  "name": "jailoo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jailoo \u2014 trilingual (EN/RU/KY) marketing and lead-generation website for highland journeys in Kyrgyzstan",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.7.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "build": "node scripts/build.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "setup": "npm run migrate && npm run seed",
+    "test": "node --test --test-concurrency=1 \"tests/unit/**/*.test.js\" \"tests/integration/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/vendor/**\" --test-coverage-lines=80 --test-concurrency=1 \"tests/unit/**/*.test.js\" \"tests/integration/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "lint": "node scripts/lint.js",
+    "budget": "node scripts/budget.js",
+    "secrets:scan": "node scripts/secret-scan.js",
+    "invite": "node --env-file-if-exists=.env scripts/invite.js"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.50.0"
+  }
+}

@@ -1,0 +1,76 @@
+// Central configuration, read once from the environment (§16 "Environment variables").
+import { randomBytes } from 'node:crypto';
+
+const env = process.env;
+const bool = (v, d = false) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
+const int = (v, d) => (v === undefined || v === '' ? d : Number.parseInt(v, 10));
+
+const NODE_ENV = env.NODE_ENV || 'development';
+const isProd = NODE_ENV === 'production';
+
+function requireInProd(name, fallback) {
+  const v = env[name];
+  if (v) return v;
+  if (isProd) throw new Error(`Missing required environment variable ${name}`);
+  return fallback;
+}
+
+export const config = Object.freeze({
+  env: NODE_ENV,
+  isProd,
+  isTest: NODE_ENV === 'test',
+  port: int(env.PORT, 3000),
+  host: env.HOST || '0.0.0.0',
+  publicBaseUrl: (env.PUBLIC_BASE_URL || `http://localhost:${int(env.PORT, 3000)}`).replace(/\/$/, ''),
+  databaseUrl: requireInProd('DATABASE_URL', 'postgres://jailoo:jailoo@localhost:5432/jailoo'),
+  dbPoolMax: int(env.DB_POOL_MAX, 10),
+  sessionSecret: requireInProd('SESSION_SECRET', 'dev-only-session-secret-change-me-0123456789'),
+  trustProxy: bool(env.TRUST_PROXY, isProd),
+  // Staging runs behind HTTP basic auth and noindex (§16).
+  basicAuth: env.BASIC_AUTH_USER ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS || '' } : null,
+  noindexAll: bool(env.NOINDEX_ALL, false),
+  runWorkerInWeb: bool(env.RUN_WORKER_IN_WEB, !isProd),
+
+  telegram: {
+    token: env.TELEGRAM_BOT_TOKEN || '',
+    chatId: env.TELEGRAM_CHAT_ID || '',
+    opsChatId: env.TELEGRAM_OPS_CHAT_ID || env.TELEGRAM_CHAT_ID || '',
+    apiBase: env.TELEGRAM_API_BASE || 'https://api.telegram.org',
+  },
+  email: {
+    provider: (env.EMAIL_PROVIDER || (env.EMAIL_API_KEY ? 'resend' : 'log')).toLowerCase(),
+    apiKey: env.EMAIL_API_KEY || '',
+    from: env.EMAIL_FROM || 'Jailoo <hello@jailoo.kg>',
+    staffTo: env.STAFF_NOTIFY_EMAIL || '',
+    ownerAlertTo: env.OWNER_ALERT_EMAIL || env.STAFF_NOTIFY_EMAIL || '',
+    apiBase: env.EMAIL_API_BASE || '',
+  },
+  turnstile: {
+    siteKey: env.TURNSTILE_SITE_KEY || '',
+    secretKey: env.TURNSTILE_SECRET_KEY || '',
+    verifyUrl: env.TURNSTILE_VERIFY_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+  },
+  s3: env.S3_BUCKET
+    ? {
+        endpoint: env.S3_ENDPOINT,
+        bucket: env.S3_BUCKET,
+        region: env.S3_REGION || 'auto',
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      }
+    : null,
+  localStorageDir: env.LOCAL_STORAGE_DIR || 'storage',
+  sentryDsn: env.SENTRY_DSN || '',
+  analytics: {
+    plausibleDomain: env.PLAUSIBLE_DOMAIN || '',
+    plausibleScript: env.PLAUSIBLE_SCRIPT_URL || 'https://plausible.io/js/script.tagged-events.js',
+  },
+  adminBootstrapEmail: env.ADMIN_BOOTSTRAP_EMAIL || '',
+  logLevel: env.LOG_LEVEL || (NODE_ENV === 'test' ? 'silent' : 'info'),
+  // Random per-process value used only when nothing else is configured (tests).
+  instanceId: randomBytes(4).toString('hex'),
+});
+
+export const LANGS = ['en', 'ru', 'ky'];
+export const DEFAULT_LANG = 'en';
+export const LOCALES = { en: 'en', ru: 'ru-RU', ky: 'ky-KG' };

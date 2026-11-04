@@ -1,0 +1,322 @@
+{
+  "brand": {
+    "name": "Jailoo",
+    "descriptor": "Highland journeys · Kyrgyzstan"
+  },
+  "lang": {
+    "en": "English",
+    "ru": "Русский",
+    "ky": "Кыргызча",
+    "switcher_label": "Language"
+  },
+  "nav": {
+    "tours": "Tours",
+    "experiences": "Experiences",
+    "partners": "Partners",
+    "about": "About",
+    "plan": "Plan your trip",
+    "faq": "FAQ",
+    "home": "Home",
+    "menu": "Menu",
+    "close": "Close menu",
+    "skip": "Skip to content",
+    "main": "Main navigation",
+    "breadcrumb": "Breadcrumb"
+  },
+  "footer": {
+    "contact": "Contact",
+    "legal": "Legal",
+    "follow": "Follow",
+    "privacy": "Privacy policy",
+    "terms": "Terms and cancellation",
+    "cookies": "Cookie notice",
+    "registration": "Registration",
+    "rights": "All prices are estimates until confirmed in writing.",
+    "made_in": "Made in Bishkek"
+  },
+  "common": {
+    "explore_tours": "Explore tours",
+    "enquire": "Enquire",
+    "send_enquiry": "Send enquiry",
+    "read_more": "Read more",
+    "view_tour": "View tour",
+    "from": "from",
+    "per_person": "per person",
+    "from_price": "from {price} / person",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "travellers": {
+      "one": "{count} traveller",
+      "other": "{count} travellers"
+    },
+    "seats_left": {
+      "one": "{count} seat left",
+      "other": "{count} seats left"
+    },
+    "hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "minutes": "{count} min",
+    "full_day": "Full day",
+    "half_day": "Half day",
+    "approx": "approx.",
+    "m": "{value} m",
+    "km": "{value} km",
+    "print": "Print itinerary",
+    "back_to_top": "Back to top",
+    "placeholder_image": "Placeholder illustration — replace with a licensed photo",
+    "preview_banner": "Preview of unpublished changes — only visible to signed-in staff.",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "phone": "Phone",
+    "email": "Email",
+    "instagram": "Instagram",
+    "or": "or",
+    "required": "required",
+    "optional": "optional"
+  },
+  "difficulty": {
+    "label": "Difficulty",
+    "easy": "Easy",
+    "moderate": "Moderate",
+    "challenging": "Challenging",
+    "strenuous": "Strenuous"
+  },
+  "activity": {
+    "label": "Activity",
+    "trekking": "Trekking",
+    "horse-riding": "Horse riding",
+    "culture": "Culture",
+    "lakes": "Lakes",
+    "road-trip": "Road trip",
+    "hot-springs": "Hot springs"
+  },
+  "overnight": {
+    "yurt": "Yurt",
+    "guesthouse": "Guesthouse",
+    "tent": "Tent",
+    "hotel": "Hotel"
+  },
+  "meals": {
+    "label": "Meals",
+    "B": "Breakfast",
+    "L": "Lunch",
+    "D": "Dinner",
+    "none": "Not included"
+  },
+  "season": {
+    "label": "Season",
+    "peak": "Peak season",
+    "shoulder": "Shoulder season"
+  },
+  "facts": {
+    "days": "Duration",
+    "altitude": "Max altitude",
+    "difficulty": "Difficulty",
+    "group": "Group size",
+    "group_value": "up to {count}",
+    "season": "Season",
+    "region": "Region",
+    "start": "Starts in"
+  },
+  "home": {
+    "scroll": "Scroll",
+    "proof_label": "Why Jailoo",
+    "see_all_tours": "See all tours",
+    "see_all_experiences": "See all experiences",
+    "partner_cta": "Become a partner",
+    "map_alt": "Schematic map of Kyrgyzstan's highlands with the places our journeys visit",
+    "map_note": "Schematic — not to scale"
+  },
+  "tours": {
+    "filters": "Filter tours",
+    "region": "Region",
+    "duration": "Duration",
+    "month": "Month",
+    "any": "Any",
+    "duration_short": "Up to 5 days",
+    "duration_medium": "6–7 days",
+    "duration_long": "8 days or more",
+    "apply": "Show tours",
+    "reset": "Reset filters",
+    "sort": "Sort by",
+    "sort_recommended": "Recommended",
+    "sort_price": "Price, low to high",
+    "sort_duration": "Duration, short to long",
+    "count": {
+      "zero": "No tours match",
+      "one": "{count} tour",
+      "other": "{count} tours"
+    },
+    "empty_title": "No tour matches these filters yet",
+    "empty_text": "Tell us what you have in mind and we will shape a trip around it.",
+    "empty_cta": "Tell us what you want"
+  },
+  "tour": {
+    "overview": "Overview",
+    "highlights": "Highlights",
+    "itinerary": "Day by day",
+    "day": "Day {n}",
+    "distance": "Distance",
+    "ascent": "Ascent",
+    "overnight": "Overnight",
+    "route": "Route",
+    "route_note": "Schematic route — your guide shares the GPS track before the trip.",
+    "prices": "Prices and inclusions",
+    "group_size": "Group size",
+    "price_pp": "Per person",
+    "pax_range": "{min}–{max} travellers",
+    "pax_single": "{min} travellers",
+    "supplements": "Supplements",
+    "included": "Included",
+    "excluded": "Not included",
+    "departures": "Departures",
+    "no_departures": "No fixed dates yet — we run this tour on request for your own group.",
+    "request_date": "Request this date",
+    "status_open": "Open",
+    "status_guaranteed": "Guaranteed",
+    "status_full": "Full",
+    "fitness": "Difficulty, altitude and fitness",
+    "permit": "Border-zone permit required — we arrange it; apply at least {days} days before travel.",
+    "bring": "What to bring",
+    "faq": "Questions about this tour",
+    "related": "You may also like",
+    "gallery": "Photo gallery",
+    "valid": "Prices valid {from} – {to}",
+    "unit_per_person": "per person",
+    "unit_per_group": "per group",
+    "unit_per_day": "per day",
+    "unit_per_room": "per room",
+    "supplement_single_room": "Single room",
+    "supplement_private_transfer": "Private transfer",
+    "supplement_extra_horse": "Extra horse"
+  },
+  "experiences": {
+    "duration": "Duration",
+    "region": "Region",
+    "add_to_trip": "Add to a trip",
+    "addable": "Pairs well with"
+  },
+  "partners": {
+    "apply": "Apply as a partner"
+  },
+  "about": {
+    "plan": "Plan your trip"
+  },
+  "plan": {
+    "estimate_title": "Your estimate",
+    "estimate_empty": "Choose a tour and group size to see an estimate.",
+    "estimate_label": "Estimate — final price confirmed by our team",
+    "estimate_from": "from",
+    "estimate_total": "Total",
+    "estimate_pp": "{price} per person × {n}",
+    "estimate_singles": "Single rooms: {price} × {n}",
+    "estimate_tier": "{season}, group of {min}–{max}",
+    "kgs_note": "Approximate KGS at the reference rate of {date}",
+    "other_channels": "Prefer to talk?",
+    "response": "Response time",
+    "noscript": "The spam check needs JavaScript. If the form does not send, write to us on WhatsApp or by email."
+  },
+  "form": {
+    "legend_trip": "Your trip",
+    "legend_contact": "Your contact details",
+    "type": "What would you like to plan?",
+    "type_tour": "A tour",
+    "type_experience": "An experience or custom day",
+    "type_partner": "Partnership",
+    "type_general": "Something else",
+    "tour": "Tour",
+    "tour_none": "Not sure yet",
+    "interest": "Experience",
+    "interest_none": "None",
+    "departure": "Departure",
+    "departure_none": "Flexible dates",
+    "month": "Preferred month",
+    "month_none": "Not decided",
+    "travellers": "Travellers",
+    "single_rooms": "Single rooms",
+    "single_rooms_hint": "Number of travellers who want a room of their own.",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone or WhatsApp",
+    "phone_hint": "International format, e.g. +49 151 2345 6789",
+    "message": "Message",
+    "message_hint": "Dates, pace, special interests, dietary needs… ({max} characters max.)",
+    "consent": "I agree that Jailoo stores my details to reply to this enquiry, as described in the {privacy}.",
+    "consent_link": "privacy policy",
+    "honeypot": "Leave this field empty",
+    "submit": "Send enquiry",
+    "sending": "Sending…",
+    "errors_title": "Please check {count} field(s):",
+    "error_generic": "Something went wrong. Your details are still here — please try again or contact us on WhatsApp.",
+    "error_bot": "We could not confirm you are not a robot. Please reload the page and try again.",
+    "error_rate": "Too many attempts. Please wait a few minutes or contact us directly.",
+    "partner_kind": "What do you offer?",
+    "char_count": "{n} / {max}"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "type": "Please enter a valid value.",
+    "enum": "Please choose one of the options.",
+    "const": "Please tick this box to continue.",
+    "minLength": "Please enter at least {limit} characters.",
+    "maxLength": "Please keep this under {limit} characters.",
+    "format": "Please enter a valid email address.",
+    "pattern": "Please check the format.",
+    "pattern_phone": "Use international format starting with +, e.g. +49 151 2345 6789.",
+    "pattern_month": "Please choose a month.",
+    "minimum": "The minimum is {limit}.",
+    "maximum": "The maximum is {limit}.",
+    "maxField": "Cannot be more than the number of travellers.",
+    "additionalProperties": "Unexpected field."
+  },
+  "pricing": {
+    "disclaimer": "Estimate — final price confirmed by our team. This is not a booking or an offer.",
+    "non_binding": "non-binding",
+    "custom_quote": "Custom quote for groups over {n}",
+    "custom_quote_text": "For larger groups we prepare a tailored quote."
+  },
+  "thanks": {
+    "reference": "Your reference",
+    "whatsapp": "Message us on WhatsApp",
+    "missing": "Your enquiry has been received."
+  },
+  "faq": {
+    "group_visas": "Visas and entry",
+    "group_season": "Best season",
+    "group_altitude": "Altitude and fitness",
+    "group_payment": "Payment",
+    "group_cancellation": "Cancellation",
+    "group_safety": "Safety and insurance"
+  },
+  "legal": {
+    "version": "Version {version}",
+    "effective": "Effective {date}"
+  },
+  "reviews": {
+    "rating": "{rating} out of 5"
+  },
+  "error": {
+    "404_title": "This trail ends here",
+    "404_text": "The page you are looking for does not exist or has moved.",
+    "500_title": "Something went wrong on our side",
+    "500_text": "We have been notified. Please try again in a moment, or plan your trip with us directly.",
+    "429_title": "Too many requests",
+    "429_text": "Please wait a moment and try again."
+  },
+  "email": {
+    "ack": {
+      "subject": "We've received your enquiry — {reference}",
+      "greeting": "Hello {name},",
+      "intro": "Thank you for writing to Jailoo. Your enquiry is safely stored and our team has been notified.",
+      "reference": "Reference",
+      "trip": "Trip",
+      "estimate": "Estimate",
+      "next": "A member of our team will reply personally within {hours} hours (working days), with availability and a written proposal.",
+      "whatsapp": "Prefer WhatsApp? Message us with your reference"
+    }
+  }
+}

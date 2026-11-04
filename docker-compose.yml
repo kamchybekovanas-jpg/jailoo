@@ -1,0 +1,15 @@
+# Local PostgreSQL for development (§16 "Local: Postgres in Docker").
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jailoo
+      POSTGRES_PASSWORD: jailoo
+      POSTGRES_DB: jailoo
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/docker-init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+volumes:
+  pgdata:
