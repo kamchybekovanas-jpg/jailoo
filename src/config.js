@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 
 const env = process.env;
 const bool = (v, d = false) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
+const clean = (v) => String(v ?? '').replace(/[\s"'`\u200b-\u200d\ufeff]/g, '');
 const int = (v, d) => (v === undefined || v === '' ? d : Number.parseInt(v, 10));
 
 const NODE_ENV = env.NODE_ENV || 'development';
@@ -31,10 +32,11 @@ export const config = Object.freeze({
   noindexAll: bool(env.NOINDEX_ALL, false),
   runWorkerInWeb: bool(env.RUN_WORKER_IN_WEB, !isProd),
 
+  // Values pasted into hosting dashboards often carry spaces, quotes or a trailing newline.
   telegram: {
-    token: env.TELEGRAM_BOT_TOKEN || '',
-    chatId: env.TELEGRAM_CHAT_ID || '',
-    opsChatId: env.TELEGRAM_OPS_CHAT_ID || env.TELEGRAM_CHAT_ID || '',
+    token: clean(env.TELEGRAM_BOT_TOKEN).replace(/^bot/i, ''),
+    chatId: clean(env.TELEGRAM_CHAT_ID),
+    opsChatId: clean(env.TELEGRAM_OPS_CHAT_ID) || clean(env.TELEGRAM_CHAT_ID),
     apiBase: env.TELEGRAM_API_BASE || 'https://api.telegram.org',
   },
   email: {

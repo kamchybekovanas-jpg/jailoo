@@ -12,6 +12,10 @@ export async function sendTelegram(text, { chatId = config.telegram.chatId } = {
     return 'dev';
   }
   if (!chatId) throw new Error('TELEGRAM_CHAT_ID is not configured');
+  if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(config.telegram.token)) {
+    // Catches tokens typed by hand: Cyrillic look-alike letters, missing characters, etc.
+    throw new Error('TELEGRAM_BOT_TOKEN has an invalid format — copy it again from @BotFather (do not retype it)');
+  }
   const res = await fetch(`${config.telegram.apiBase}/bot${config.telegram.token}/sendMessage`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -19,6 +23,9 @@ export async function sendTelegram(text, { chatId = config.telegram.chatId } = {
     signal: AbortSignal.timeout(15000),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body.ok) throw new Error(`Telegram ${res.status}: ${body.description || 'error'}`);
+  if (!res.ok || !body.ok) {
+    const hint = res.status === 404 ? ' (the bot token is malformed — copy it again from @BotFather)' : res.status === 401 ? ' (wrong bot token)' : res.status === 403 ? ' (press Start in the bot chat first)' : res.status === 400 ? ' (check TELEGRAM_CHAT_ID)' : '';
+    throw new Error(`Telegram ${res.status}: ${body.description || 'error'}${hint}`);
+  }
   return String(body.result?.message_id ?? '');
 }
