@@ -30,7 +30,7 @@ const stub = http.createServer((req, res) => {
 });
 await new Promise((r) => stub.listen(0, '127.0.0.1', r));
 const stubBase = `http://127.0.0.1:${stub.address().port}`;
-process.env.TELEGRAM_BOT_TOKEN = 'invalidated-token';
+process.env.TELEGRAM_BOT_TOKEN = '1111111111:invalidated-token-invalidated-token-x';
 process.env.TELEGRAM_CHAT_ID = '-100123';
 process.env.TELEGRAM_API_BASE = stubBase;
 process.env.TURNSTILE_SITE_KEY = 'site-key';

@@ -55,7 +55,7 @@ const stub = http.createServer((req, res) => {
       res.writeHead(req.headers.authorization === 'Bearer re_test' ? 200 : 401, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ id: 'email-1' }));
     }
-    if (req.url.startsWith('/botgood/sendMessage')) {
+    if (req.url.startsWith('/bot1234567890:good-token-good-token-good-token-xx/sendMessage')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, result: { message_id: 42 } }));
     }
@@ -78,7 +78,7 @@ Object.assign(process.env, {
   EMAIL_PROVIDER: 'resend',
   EMAIL_API_KEY: 're_test',
   EMAIL_API_BASE: base,
-  TELEGRAM_BOT_TOKEN: 'good',
+  TELEGRAM_BOT_TOKEN: '1234567890:good-token-good-token-good-token-xx',
   TELEGRAM_CHAT_ID: '-1',
   TELEGRAM_API_BASE: base,
   SENTRY_DSN: `http://publickey@127.0.0.1:${stub.address().port}/7`,
@@ -109,7 +109,7 @@ test('Resend email provider sends JSON with the API key', async () => {
 test('Telegram provider posts to the Bot API', async () => {
   const { sendTelegram } = await import('../../src/lib/notify/telegram.js');
   assert.equal(await sendTelegram('hello'), '42');
-  const call = calls.find((c) => c.url.startsWith('/botgood/'));
+  const call = calls.find((c) => c.url.startsWith('/bot1234567890:'));
   assert.equal(JSON.parse(call.body).chat_id, '-1');
 });
 
