@@ -4,6 +4,12 @@ import { randomBytes } from 'node:crypto';
 const env = process.env;
 const bool = (v, d = false) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
 const clean = (v) => String(v ?? '').replace(/[\s"'`\u200b-\u200d\ufeff]/g, '');
+// Finds a bot token inside whatever was pasted (e.g. the whole BotFather message, "bot" prefix).
+const extractToken = (v) => {
+  const raw = String(v ?? '').replace(/["'`\u200b-\u200d\ufeff]/g, '');
+  const m = /\d{5,}:[A-Za-z0-9_-]{30,}/.exec(raw); // stops at spaces and line breaks
+  return m ? m[0] : clean(raw).replace(/^bot/i, '');
+};
 const int = (v, d) => (v === undefined || v === '' ? d : Number.parseInt(v, 10));
 
 const NODE_ENV = env.NODE_ENV || 'development';
@@ -34,7 +40,8 @@ export const config = Object.freeze({
 
   // Values pasted into hosting dashboards often carry spaces, quotes or a trailing newline.
   telegram: {
-    token: clean(env.TELEGRAM_BOT_TOKEN).replace(/^bot/i, ''),
+    token: extractToken(env.TELEGRAM_BOT_TOKEN),
+    tokenRaw: env.TELEGRAM_BOT_TOKEN || '',
     chatId: clean(env.TELEGRAM_CHAT_ID),
     opsChatId: clean(env.TELEGRAM_OPS_CHAT_ID) || clean(env.TELEGRAM_CHAT_ID),
     apiBase: env.TELEGRAM_API_BASE || 'https://api.telegram.org',

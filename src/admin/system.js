@@ -10,6 +10,7 @@ import { listUsers, inviteUser, updateUser, deleteUser, createUserToken, ROLES }
 import { listAudit, audit } from '../services/audit.js';
 import { invalidateCatalogue } from '../services/catalogue.js';
 import { mediaUrl } from '../web/ui.js';
+import { tokenProblem } from '../lib/notify/telegram.js';
 import { getGapReport } from './gaps.js';
 import { invitationEmail, resetEmail } from './emails.js';
 import { adminPage, csrfField, field, input, select, checkbox, i18nRows, fmtDate, ROLE_CAN } from './layout.js';
@@ -195,7 +196,7 @@ export function registerSystemAdmin(router, { guard }) {
       </form>
       <section class="panel"><h2>Integrations</h2>
         <dl class="dl">
-          <dt>Telegram bot</dt><dd>${config.telegram.token ? 'configured' : 'not configured (development log only)'}</dd>
+          <dt>Telegram bot</dt><dd>${!config.telegram.token ? 'not configured (alerts are only logged)' : tokenProblem(config.telegram.token) ? html`<strong class="err">token problem: ${tokenProblem(config.telegram.token)}</strong>` : `token format OK (bot ${config.telegram.token.split(':')[0]})`}${config.telegram.chatId ? ` · chat id ${config.telegram.chatId}` : ' · TELEGRAM_CHAT_ID missing'}</dd>
           <dt>Email provider</dt><dd>${config.email.provider}${config.email.staffTo ? '' : ' · STAFF_NOTIFY_EMAIL not set (uses contact email)'}</dd>
           <dt>Turnstile</dt><dd>${config.turnstile.secretKey ? 'configured' : 'not configured'}</dd>
           <dt>Media storage</dt><dd>${config.s3 ? `S3 bucket ${config.s3.bucket}` : 'local disk (development only)'}</dd>
