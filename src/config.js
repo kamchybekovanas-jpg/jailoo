@@ -56,6 +56,13 @@ export const config = Object.freeze({
     ownerAlertTo: clean(env.OWNER_ALERT_EMAIL) || clean(env.STAFF_NOTIFY_EMAIL) || clean(env.ADMIN_EMAIL),
     apiBase: env.EMAIL_API_BASE || '',
   },
+  // "Continue with Google" (OAuth 2.0 / OpenID Connect). Redirect URI: {PUBLIC_BASE_URL}/auth/google/callback
+  google: {
+    clientId: clean(env.GOOGLE_CLIENT_ID),
+    clientSecret: clean(env.GOOGLE_CLIENT_SECRET),
+    authUrl: env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
+  },
   turnstile: {
     siteKey: env.TURNSTILE_SITE_KEY || '',
     secretKey: env.TURNSTILE_SECRET_KEY || '',

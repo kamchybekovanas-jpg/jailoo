@@ -26,7 +26,7 @@ export class AccountError extends Error {
 }
 
 export function publicCustomer(c) {
-  return c ? { id: c.id, email: c.email, name: c.name, phone: c.phone, language: c.language, email_verified: Boolean(c.email_verified_at), created_at: c.created_at } : null;
+  return c ? { id: c.id, email: c.email, name: c.name, phone: c.phone, language: c.language, email_verified: Boolean(c.email_verified_at), google: Boolean(c.google_sub), has_password: Boolean(c.password_hash), created_at: c.created_at } : null;
 }
 
 /** Create an account. Throws AccountError(422 validation | 409 email_taken). */
@@ -60,6 +60,11 @@ export async function authenticateCustomer(email, password) {
     throw new AccountError(401, 'invalid');
   }
   if (c.locked_until && new Date(c.locked_until) > new Date()) throw new AccountError(423, 'locked');
+  if (!c.password_hash) {
+    // Google-only account: no password yet ("Forgot password?" sets one).
+    await verifyPassword(String(password || ''), await dummy());
+    throw new AccountError(401, 'invalid');
+  }
   if (!(await verifyPassword(String(password || ''), c.password_hash))) {
     const attempts = c.failed_attempts + 1;
     const lock = attempts >= LOCK_AFTER;
@@ -132,7 +137,7 @@ export async function listCustomers({ search, limit = 200 } = {}) {
   }
   params.push(limit);
   return q(
-    `SELECT c.id, c.email, c.name, c.phone, c.language, c.created_at, c.last_login_at, c.email_verified_at,
+    `SELECT c.id, c.email, c.name, c.phone, c.language, c.created_at, c.last_login_at, c.email_verified_at, (c.google_sub IS NOT NULL) AS google,
        (SELECT count(*)::int FROM enquiries e WHERE e.customer_id = c.id) AS enquiries
      FROM customers c ${where} ORDER BY c.id DESC LIMIT $${params.length}`,
     params,
@@ -183,4 +188,43 @@ export async function resetCustomerPassword(customerId, password) {
 
 export async function findCustomerByEmail(email) {
   return q1('SELECT * FROM customers WHERE lower(email) = lower($1)', [String(email || '').trim().slice(0, 200)]);
+}
+
+// ---------- "Continue with Google" ----------
+
+/**
+ * Sign in with a Google identity (already checked: issuer, audience, expiry, verified e-mail).
+ * 1) known Google id → that account; 2) same e-mail → link Google to it (Google proved the
+ * address); 3) otherwise a new account without a password. Returns { customer, created }.
+ */
+export async function signInWithGoogle({ sub, email, name, lang }) {
+  const language = LANGS.includes(lang) ? lang : 'en';
+  let c = await q1('SELECT * FROM customers WHERE google_sub = $1', [sub]);
+  let created = false;
+  if (!c) {
+    const byEmail = await q1('SELECT * FROM customers WHERE lower(email) = lower($1)', [email]);
+    if (byEmail) {
+      if (!byEmail.email_verified_at) {
+        // The address was never confirmed, so whoever set that password may not own it:
+        // drop the password and sign out its sessions before handing the account to Google's owner.
+        await q('UPDATE customer_sessions SET revoked_at = now() WHERE customer_id = $1 AND revoked_at IS NULL', [byEmail.id]);
+        await q('UPDATE customers SET password_hash = NULL WHERE id = $1', [byEmail.id]);
+      }
+      c = await q1('UPDATE customers SET google_sub = $2, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1 RETURNING *', [byEmail.id, sub]);
+    } else {
+      const cleanName = String(name || '').trim().slice(0, 120) || email.split('@')[0].slice(0, 120);
+      try {
+        c = await q1(
+          'INSERT INTO customers (email, name, password_hash, language, google_sub, email_verified_at) VALUES ($1,$2,NULL,$3,$4, now()) RETURNING *',
+          [email.toLowerCase(), cleanName.length >= 2 ? cleanName : 'Traveller', language, sub],
+        );
+        created = true;
+      } catch (err) {
+        if (err.code !== '23505') throw err; // a parallel sign-in created it first
+        c = await q1('SELECT * FROM customers WHERE google_sub = $1 OR lower(email) = lower($2) LIMIT 1', [sub, email]);
+      }
+    }
+  }
+  await q('UPDATE customers SET failed_attempts = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [c.id]);
+  return { customer: c, created };
 }

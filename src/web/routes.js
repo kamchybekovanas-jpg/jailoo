@@ -18,6 +18,7 @@ const SEED_TYPES = { avif: 'image/avif', webp: 'image/webp', jpg: 'image/jpeg', 
 import { escapeHtml } from '../lib/html.js';
 import * as P from './pages.js';
 import { registerAccountRoutes } from './account.js';
+import { registerGoogleRoutes } from './google-auth.js';
 
 const LANG_COOKIE = 'lang';
 const PUBLIC_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=30';
@@ -88,6 +89,7 @@ export function registerPublicRoutes(router, { limiter }) {
   });
 
   // Bare paths without language (e.g. /tours) → negotiated language.
+  registerGoogleRoutes(router);
   registerAccountRoutes(router, { limiter });
 
   for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/account', '/account/login', '/account/register']) {

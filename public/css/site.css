@@ -432,6 +432,7 @@
   @media (min-width: 640px) { .auth__panel { padding: var(--s7) var(--s8) var(--s8); } }
   .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #efe9dd; border-radius: 12px; margin-bottom: var(--s6); }
   .auth-tabs a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; color: var(--muted); font-weight: 600; text-decoration: none; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  @media (max-width: 420px) { .auth-tabs a { font-size: 0.9375rem; padding-inline: 6px; text-align: center; } }
   .auth-tabs a:hover { color: var(--ink); }
   .auth-tabs a[aria-current='page'] { background: var(--snow); color: var(--ink); box-shadow: 0 1px 3px rgb(24 34 43 / 0.14); }
   .auth .h1 { font-size: clamp(1.875rem, 1.6rem + 0.9vw, 2.375rem); }
@@ -446,6 +447,13 @@
   .auth .form-errors { border-width: 1px; border-radius: 10px; }
   .auth .account-switch { margin-top: var(--s5); text-align: center; color: var(--muted); }
   .auth-forgot { text-align: right; }
+  .btn-google { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 10px 16px; background: #fff; border: 1px solid #cfc8b9; border-radius: 10px; color: #1f1f1f; font-weight: 600; text-decoration: none; transition: background-color 150ms var(--ease), border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+  .btn-google:hover { background: #f8f6f1; border-color: #b3ab9a; box-shadow: 0 1px 3px rgb(24 34 43 / 0.1); }
+  .btn-google:focus-visible { outline: none; border-color: var(--lake); box-shadow: 0 0 0 3px rgb(31 111 120 / 0.18); }
+  .btn-google__g { flex: none; }
+  .auth-divider { display: flex; align-items: center; gap: var(--s4); margin: var(--s5) 0 var(--s4); color: var(--muted); font-size: var(--t-small); }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .google-linked { display: flex; align-items: center; gap: var(--s2); margin: calc(-1 * var(--s3)) 0 var(--s4); }
   .pw { position: relative; }
   .auth .pw input { padding-right: 52px; }
   .pw__toggle { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 8px; color: var(--muted); }

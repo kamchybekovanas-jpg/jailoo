@@ -135,7 +135,7 @@ export function registerEnquiryAdmin(router, { guard }) {
           ${rows.length
             ? rows.map(
                 (c) => html`<tr><td>${c.id}</td><td>${c.name}</td><td><a href="mailto:${c.email}">${c.email}</a></td><td>${c.phone || '—'}</td>
-              <td>${c.email_verified_at ? html`<span class="badge badge--won">yes</span>` : html`<span class="badge badge--warn">no</span>`}</td>
+              <td>${c.email_verified_at ? html`<span class="badge badge--won">yes</span>` : html`<span class="badge badge--warn">no</span>`}${c.google ? html` <span class="badge">Google</span>` : ''}</td>
               <td>${c.language.toUpperCase()}</td><td>${fmtDate(c.created_at)}</td><td>${c.last_login_at ? fmtDate(c.last_login_at) : '—'}</td>
               <td>${c.enquiries ? html`<a href="/admin/enquiries?q=${encodeURIComponent(c.email)}">${c.enquiries}</a>` : '0'}</td></tr>`,
               )

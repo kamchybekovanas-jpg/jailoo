@@ -384,6 +384,12 @@
     "show_password": "Сырсөздү көрсөтүү",
     "hide_password": "Сырсөздү жашыруу",
     "or_divider": "же",
-    "tabs_label": "Кирүү же катталуу"
+    "tabs_label": "Кирүү же катталуу",
+    "google_continue": "Google менен улантуу",
+    "error_google": "Google аркылуу кирүү мүмкүн болгон жок. Кайра аракет кылыңыз.",
+    "error_google_cancelled": "Google аркылуу кирүү токтотулду.",
+    "error_google_email": "Google аккаунтуңузда ырасталган почта жок. Email жана сырсөз менен катталыңыз.",
+    "error_google_unavailable": "Google аркылуу кирүү сайтта азырынча жөндөлө элек. Email жана сырсөз менен кириңиз.",
+    "google_linked": "Google аккаунту туташтырылган"
   }
 }

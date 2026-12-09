@@ -394,6 +394,12 @@
     "show_password": "Показать пароль",
     "hide_password": "Скрыть пароль",
     "or_divider": "или",
-    "tabs_label": "Вход или регистрация"
+    "tabs_label": "Вход или регистрация",
+    "google_continue": "Продолжить с Google",
+    "error_google": "Не удалось войти через Google. Попробуйте ещё раз.",
+    "error_google_cancelled": "Вход через Google отменён.",
+    "error_google_email": "У вашего аккаунта Google нет подтверждённой почты. Зарегистрируйтесь по email и паролю.",
+    "error_google_unavailable": "Вход через Google на сайте ещё не настроен. Войдите по email и паролю.",
+    "google_linked": "Аккаунт Google подключён"
   }
 }

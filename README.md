@@ -37,6 +37,19 @@
 
 Проверка: админка → Settings → **Send a test alert**. Если письмо не пришло, ошибку видно в админке (статус уведомлений) и в логах Render. Письма с gmail-адреса отправителя могут попасть в «Спам».
 
+## Вход через Google
+
+На страницах входа и регистрации есть кнопка «Продолжить с Google». Пока ключи не заданы, кнопка видна, но сообщает, что вход через Google ещё не настроен.
+
+1. Откройте [console.cloud.google.com](https://console.cloud.google.com) → создайте проект (например, `Jailoo`).
+2. **APIs & Services → OAuth consent screen** (в новом интерфейсе — **Google Auth Platform → Branding**): название `Jailoo`, ваш email; тип аудитории **External**. В разделе **Audience** нажмите **Publish app**, иначе войти смогут только добавленные тестовые пользователи.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → тип **Web application**.
+   - **Authorized JavaScript origins**: `https://ВАШ-САЙТ.onrender.com`
+   - **Authorized redirect URIs**: `https://ВАШ-САЙТ.onrender.com/auth/google/callback`
+4. Скопируйте **Client ID** и **Client secret** → Render → **Environment**: `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET` → **Save, rebuild and deploy**.
+
+Если человек с таким email уже зарегистрирован, Google просто подключится к его аккаунту.
+
 ## API и Swagger
 
 Документация API открывается в браузере: **`/api/docs`** (например, `https://jailoo-9mx6.onrender.com/api/docs`, локально — `http://localhost:3000/api/docs`). Спецификация OpenAPI 3.1 в JSON — `/api/openapi.json` (её можно импортировать в Postman или сгенерировать клиент).

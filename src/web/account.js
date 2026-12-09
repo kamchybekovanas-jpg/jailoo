@@ -88,6 +88,12 @@ async function authLayout(ctx, lang, auth, body) {
   </section>`;
 }
 
+// Google's standard "G" mark (required by Google's sign-in branding guidelines).
+const GOOGLE_G = '<svg class="btn-google__g" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+const googleBlock = (lang, next) => html`<a class="btn-google" href="/${lang}/account/google${next ? `?next=${encodeURIComponent(next)}` : ''}">${raw(GOOGLE_G)}<span>${t(lang, 'account.google_continue')}</span></a>
+  <p class="auth-divider"><span>${t(lang, 'account.or_divider')}</span></p>`;
+
 const passwordInput = (lang, { id = 'f-password', autocomplete, minlength, invalid = '' }) =>
   html`<div class="pw">
     <input id="${id}" name="password" type="password" autocomplete="${autocomplete}" required${minlength ? raw(` minlength="${minlength}" maxlength="200"`) : ''}${invalid}>
@@ -98,6 +104,7 @@ function registerForm(ctx, lang, { values = {}, errors = [], next }) {
   const L = (k, p) => t(lang, k, p);
   return html`<h1 class="h1">${L('account.register_title')}</h1>
   <p class="lead">${L('account.register_lead')}</p>
+  ${googleBlock(lang, next)}
   ${errors.length ? html`<div class="form-errors" role="alert" tabindex="-1" data-error-summary><p><strong>${L('form.errors_title', { count: errors.length })}</strong></p></div>` : ''}
   <form class="account-form" method="post" action="/${lang}/account/register" novalidate>
     <input type="hidden" name="_pre" value="${preAuthToken()}">
@@ -121,6 +128,7 @@ function loginForm(ctx, lang, { email = '', error = null, next }) {
   const L = (k, p) => t(lang, k, p);
   return html`<h1 class="h1">${L('account.login_title')}</h1>
   <p class="lead">${L('account.login_lead')}</p>
+  ${googleBlock(lang, next)}
   ${error ? html`<p class="form-errors" role="alert">${L(`account.error_${error}`)}</p>` : ''}
   <form class="account-form" method="post" action="/${lang}/account/login">
     <input type="hidden" name="_pre" value="${preAuthToken()}">
@@ -195,6 +203,7 @@ function dashboard(ctx, lang, customer, enquiries, { saved, errors = [], welcome
     <form class="account-form" method="post" action="/${lang}/account" novalidate>
       <input type="hidden" name="_csrf" value="${customer.csrf_token}">
       <div class="field"><span class="field__label">${L('form.email')}</span><p class="email-line">${customer.email} ${customer.email_verified_at ? html`<span class="badge badge--st-won">${icon('check', { size: 14 })} ${L('account.email_confirmed')}</span>` : html`<span class="badge badge--st-contacted">${L('account.email_unconfirmed')}</span>`}</p></div>
+      ${customer.google_sub ? html`<p class="small muted google-linked">${raw(GOOGLE_G)} ${L('account.google_linked')}</p>` : ''}
       <div class="field"><label class="field__label" for="f-name">${L('form.name')}</label>
         <input id="f-name" name="name" type="text" required maxlength="120" value="${customer.name}"${inv(errors, 'name')}>${fieldErr(lang, errors, 'name')}</div>
       <div class="field"><label class="field__label" for="f-phone">${L('form.phone')} <span class="muted small">(${L('common.optional')})</span></label>
@@ -283,7 +292,8 @@ export function registerAccountRoutes(router, { limiter }) {
     const { lang } = ctx.params;
     if (ctx.state.customer) return ctx.redirect(safeNext(lang, ctx.query.next), 303);
     noStore(ctx);
-    ctx.html(200, await shell(ctx, lang, { title: t(lang, 'account.login_title'), auth: 'login', crumbs: crumbs(lang, t(lang, 'account.login_title'), `/${lang}/account/login`), body: loginForm(ctx, lang, { next: ctx.query.next }) }));
+    const error = ['google', 'google_cancelled', 'google_email', 'google_unavailable'].includes(ctx.query.error) ? ctx.query.error : null;
+    ctx.html(200, await shell(ctx, lang, { title: t(lang, 'account.login_title'), auth: 'login', crumbs: crumbs(lang, t(lang, 'account.login_title'), `/${lang}/account/login`), body: loginForm(ctx, lang, { next: ctx.query.next, error }) }));
   });
 
   router.post('/:lang/account/login', async (ctx) => {
