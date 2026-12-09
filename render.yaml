@@ -28,9 +28,11 @@ services:
         value: 'true'
       - key: SESSION_SECRET
         generateValue: true
+      # The database is created by hand in the Render dashboard (free databases expire after
+      # 30 days). After creating a new one, put its name here so a Blueprint sync keeps it.
       - key: DATABASE_URL
         fromDatabase:
-          name: jailoo-db
+          name: jailoo-db2
           property: connectionString
       - key: ADMIN_EMAIL
         sync: false # your email — the back-office login
@@ -54,10 +56,3 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
 
-databases:
-  - name: jailoo-db
-    databaseName: jailoo
-    user: jailoo
-    region: frankfurt
-    plan: free
-    postgresMajorVersion: '16'
