@@ -177,3 +177,12 @@ test('Google-only account cannot sign in with a password until it sets one via "
   const admin = await q("SELECT (google_sub IS NOT NULL) AS google FROM customers WHERE email = 'traveller@gmail.com'");
   assert.equal(admin[0].google, true);
 });
+
+test('privacy policy page exists in three languages and is linked from the sign-in window', async () => {
+  for (const [lang, title] of [['en', 'Privacy policy'], ['ru', 'Политика конфиденциальности'], ['ky', 'Купуялык саясаты']]) {
+    const r = await fetch(`${srv.base}/${lang}/privacy`);
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), new RegExp(title));
+    assert.ok((await (await fetch(`${srv.base}/${lang}/account/login`)).text()).includes(`href="/${lang}/privacy"`));
+  }
+});

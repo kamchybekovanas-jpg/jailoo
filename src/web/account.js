@@ -83,6 +83,7 @@ async function authLayout(ctx, lang, auth, body) {
       <div class="auth__panel">
         ${tabs}
         ${body}
+        <p class="auth-privacy small muted">${L('account.privacy_note')} <a href="/${lang}/privacy">${L('account.privacy_link')}</a>${L('account.privacy_note_after')}.</p>
       </div>
     </div>
   </section>`;
@@ -426,6 +427,19 @@ export function registerAccountRoutes(router, { limiter }) {
     await resetCustomerPassword(c.id, b.password);
     setCustomerCookie(ctx, await createCustomerSession(c.id));
     ctx.redirect(`/${lang}/account?reset=1`, 303);
+  });
+
+  // Privacy policy (linked from the sign-in window and from Google's consent screen).
+  router.get('/:lang/privacy', async (ctx) => {
+    if (!isLang(ctx)) return null;
+    const { lang } = ctx.params;
+    const settings = await getSettings();
+    const email = config.email.staffTo || settings.contact_email;
+    const L = (k, p) => t(lang, k, p);
+    ctx.header('cache-control', 'public, max-age=300');
+    const body = html`<h1 class="h1">${L('account.privacy_title')}</h1>
+      <div class="prose privacy">${[1, 2, 3, 4, 5].map((i) => html`<p>${L(`account.privacy_p${i}`, { email })}</p>`)}</div>`;
+    ctx.html(200, await shell(ctx, lang, { title: L('account.privacy_title'), crumbs: crumbs(lang, L('account.privacy_title'), `/${lang}/privacy`), body, noindex: false }));
   });
 
   router.post('/:lang/account/logout', async (ctx) => {

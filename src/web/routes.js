@@ -92,7 +92,7 @@ export function registerPublicRoutes(router, { limiter }) {
   registerGoogleRoutes(router);
   registerAccountRoutes(router, { limiter });
 
-  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/account', '/account/login', '/account/register']) {
+  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/account', '/account/login', '/account/register', '/privacy']) {
     router.get(p, (ctx) => ctx.redirect(`/${negotiateLang(ctx)}${p}${ctx.url.search}`, 302));
   }
 

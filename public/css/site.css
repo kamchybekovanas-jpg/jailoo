@@ -454,6 +454,8 @@
   .auth-divider { display: flex; align-items: center; gap: var(--s4); margin: var(--s5) 0 var(--s4); color: var(--muted); font-size: var(--t-small); }
   .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .google-linked { display: flex; align-items: center; gap: var(--s2); margin: calc(-1 * var(--s3)) 0 var(--s4); }
+  .auth-privacy { margin-top: var(--s5); text-align: center; }
+  .privacy p { max-width: 68ch; margin-bottom: var(--s4); }
   .pw { position: relative; }
   .auth .pw input { padding-right: 52px; }
   .pw__toggle { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 8px; color: var(--muted); }
