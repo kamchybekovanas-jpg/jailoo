@@ -47,7 +47,7 @@ JSON API of **Jailoo**, a trilingual (EN / RU / KY) website for small-group tour
 | Format | JSON over HTTPS, UTF-8. Request bodies: \`Content-Type: application/json\`. |
 | Money | Integer **cents** with a currency, e.g. \`{"amount_cents": 89000, "currency": "USD"}\` = USD 890. |
 | Dates | \`YYYY-MM-DD\` for calendar dates, ISO 8601 UTC for timestamps. |
-| Language | \`?lang=en\\|ru\\|ky\` on public reads; \`lang\` in the enquiry body. Missing translations fall back to English. |
+| Language | \`?lang=\` with \`en\`, \`ru\` or \`ky\` on public reads; \`lang\` in the enquiry body. Missing translations fall back to English. |
 | Errors | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) \`application/problem+json\`: \`{type, title, status, detail}\`; validation errors add \`errors[]\` with \`field\`, \`keyword\` and a translated \`message\`. |
 | Tracing | Every response has an \`X-Request-Id\` header — quote it when reporting a problem. |
 
