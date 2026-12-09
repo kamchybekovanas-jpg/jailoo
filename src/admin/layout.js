@@ -15,6 +15,7 @@ export const ROLE_CAN = {
 const NAV = [
   ['/admin', 'Dashboard', ROLE_CAN.enquiriesRead],
   ['/admin/enquiries', 'Enquiries', ROLE_CAN.enquiriesRead],
+  ['/admin/customers', 'Customers', ROLE_CAN.enquiriesWrite],
   ['/admin/tours', 'Tours', ROLE_CAN.content],
   ['/admin/experiences', 'Experiences', ROLE_CAN.content],
   ['/admin/pages', 'Pages', ROLE_CAN.content],

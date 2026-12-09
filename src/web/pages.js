@@ -599,6 +599,9 @@ export function planPage({ ctx, lang, cat, settings, values = {}, errors = [], s
     ${breadcrumbs(lang, crumbs)}
     <h1 class="h1">${P('title')}</h1>
     <p class="lead">${P('lead')}</p>
+    ${ctx.state.customer
+      ? html`<p class="notice signed-in-note">${icon('user', { size: 20 })} <span>${t(lang, 'account.signed_in_as', { email: ctx.state.customer.email })} <a href="/${lang}/account">${t(lang, 'account.my_title')}</a></span></p>`
+      : html`<p class="small muted guest-note"><a href="/${lang}/account/login?next=${encodeURIComponent(`/${lang}/plan-your-trip`)}">${t(lang, 'account.login_link')}</a> / <a href="/${lang}/account/register?next=${encodeURIComponent(`/${lang}/plan-your-trip`)}">${t(lang, 'account.register_link')}</a> — ${t(lang, 'account.register_lead')}</p>`}
   </div>
   <section class="wrap form-layout" aria-label="${P('title')}">
     ${enquiryForm({ lang, cat, settings, values, errors, mode: 'trip', action: `/${lang}/plan-your-trip` })}
@@ -633,6 +636,7 @@ export function thankYouPage({ ctx, lang, cat, settings }) {
     ${ref ? html`<p class="thanks__ref"><span class="label">${t(lang, 'thanks.reference')}</span> <strong class="num" data-reference>${ref}</strong></p>` : html`<p>${t(lang, 'thanks.missing')}</p>`}
     <ol class="steps steps--compact">${lines(P('next_steps')).map((s, i) => html`<li><span class="steps__n">${i + 1}</span><p>${s}</p></li>`)}</ol>
     ${wa ? html`<p><a class="btn btn--primary btn--lg" href="${wa}" data-contact="whatsapp" rel="noopener">${icon('chat', { size: 20 })} ${t(lang, 'thanks.whatsapp')}</a></p>` : ''}
+    ${ctx.state.customer ? html`<p><a class="btn btn--secondary" href="/${lang}/account">${icon('user', { size: 20 })} ${t(lang, 'account.my_enquiries')}</a></p>` : ''}
     <p><a class="link-arrow" href="/${lang}/tours">${t(lang, 'common.explore_tours')} ${icon('arrow', { size: 18 })}</a></p>
   </section>`;
   return page({ ctx, lang, settings, title: P('title'), body, noindex: true, pageName: 'thank-you', event: ref ? { name: 'enquiry_submit', props: { type, lang, ...(ctx.query.tour && /^[a-z0-9-]{1,80}$/.test(ctx.query.tour) ? { tour: ctx.query.tour } : {}) }, once: ref } : null });

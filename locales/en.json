@@ -21,7 +21,8 @@
     "close": "Close menu",
     "skip": "Skip to content",
     "main": "Main navigation",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "account": "My account"
   },
   "footer": {
     "contact": "Contact",
@@ -305,5 +306,44 @@
       "next": "A member of our team will reply personally within {hours} hours (working days), with availability and a written proposal.",
       "whatsapp": "Prefer WhatsApp? Message us with your reference"
     }
+  },
+  "account": {
+    "nav_account": "My account",
+    "register_title": "Create an account",
+    "register_lead": "Save your details once and follow every enquiry you send us in one place.",
+    "register_submit": "Create account",
+    "have_account": "Already have an account?",
+    "login_link": "Sign in",
+    "login_title": "Sign in",
+    "login_lead": "Sign in to see your enquiries and their status.",
+    "login_submit": "Sign in",
+    "no_account": "New to Jailoo?",
+    "register_link": "Create an account",
+    "password": "Password",
+    "password_hint": "At least 8 characters.",
+    "password_short": "Use at least 8 characters.",
+    "email_taken": "An account with this email already exists. Sign in instead.",
+    "error_invalid": "Wrong email or password.",
+    "error_locked": "Too many attempts. Try again in 15 minutes.",
+    "error_rate": "Too many attempts. Try again later.",
+    "my_title": "My account",
+    "hello": "Hello, {name}!",
+    "welcome": "Welcome to Jailoo, {name}! Your account has been created.",
+    "logout": "Sign out",
+    "my_enquiries": "My enquiries",
+    "new_enquiry": "New enquiry",
+    "no_enquiries": "You have not sent any enquiries yet. Enquiries you send while signed in will appear here.",
+    "sent": "Sent",
+    "profile": "Profile",
+    "language": "Preferred language",
+    "save": "Save changes",
+    "saved": "Your changes have been saved.",
+    "signed_in_as": "Signed in as {email} — your details are filled in.",
+    "status_new": "Received",
+    "status_contacted": "In progress",
+    "status_proposal_sent": "Proposal sent",
+    "status_won": "Confirmed",
+    "status_lost": "Closed",
+    "status_spam": "Received"
   }
 }

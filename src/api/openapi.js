@@ -31,12 +31,19 @@ const errs = (...codes) => Object.fromEntries(codes.map((c) => [String(c), E[c]]
 const LANG = { name: 'lang', in: 'query', description: 'Language of the texts in the response.', schema: { type: 'string', enum: ['en', 'ru', 'ky'], default: 'en' } };
 const ADMIN = [{ session: [] }];
 const ADMIN_WRITE = [{ session: [], csrf: [] }];
+const CUSTOMER = [{ customerSession: [] }];
+const CUSTOMER_WRITE = [{ customerSession: [], customerCsrf: [] }];
+const C401 = problem('Not signed in as a customer (no `jl_cid` cookie, or the session expired / was signed out).', { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Sign in first: POST /api/v1/account/login' });
+const C403 = problem('Missing or wrong `X-CSRF-Token` header, or the request came from another site (Origin check).', { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'Missing or wrong X-CSRF-Token header (use csrf_token from login / register / me)' });
 
 const description = `
 JSON API of **Jailoo**, a trilingual (EN / RU / KY) website for small-group tours in Kyrgyzstan.
 
 ### Quick start
 - **Public endpoints** (tours, price estimate, enquiries) need no authentication — press **Try it out** and **Execute**.
+- **Customer accounts**: \`POST /api/v1/account/register\` (or \`/login\`) sets the \`jl_cid\` cookie and returns a \`csrf_token\`.
+  After that, \`GET /api/v1/account/me\` and \`/me/enquiries\` work right here; enquiries sent with \`POST /api/v1/enquiries\`
+  while signed in are linked to the account. This page adds the customer \`X-CSRF-Token\` for you.
 - **Admin endpoints** need a staff session cookie. Either sign in to [/admin](/admin) in another tab of this browser,
   or call \`POST /api/v1/admin/auth/login\` and then \`POST /api/v1/admin/auth/verify-2fa\` right here.
   This page then sends the cookie automatically and adds the \`X-CSRF-Token\` header for you.
@@ -56,6 +63,8 @@ JSON API of **Jailoo**, a trilingual (EN / RU / KY) website for small-group tour
 |---|---|
 | \`GET /api/v1/quote\` | 60 per minute |
 | \`POST /api/v1/enquiries\` | 5 per 10 minutes |
+| \`POST /api/v1/account/register\` | 10 per hour |
+| \`POST /api/v1/account/login\` | 10 per 15 minutes; an account locks for 15 minutes after 5 wrong passwords |
 | Admin sign-in and 2FA | 10 per 15 minutes; an account locks for 15 minutes after 5 wrong passwords |
 
 ### Admin roles
@@ -76,10 +85,12 @@ export function openapiSpec() {
       { name: 'Tours', description: 'Published tour catalogue (public).' },
       { name: 'Quote', description: 'Server-side price estimate — the same numbers as the tour cards and tour pages.' },
       { name: 'Enquiries', description: 'Visitor enquiries. The enquiry is stored first; Telegram/email notifications follow asynchronously.' },
+      { name: 'Account', description: 'Customer registration and sign-in. The session is an HttpOnly cookie (`jl_cid`, 30 days); writes after sign-in need `X-CSRF-Token`. A customer sees only their own data.' },
       { name: 'Admin Auth', description: 'Staff sign-in: password, then a 6-digit TOTP code. Sessions are HttpOnly cookies.' },
       { name: 'Admin Tours', description: 'Working copies of tours. Changes become public only after **publish**.' },
       { name: 'Admin Content', description: 'Read-only lists of other content.' },
       { name: 'Admin Enquiries', description: 'Enquiry inbox for owners and coordinators.' },
+      { name: 'Admin Customers', description: 'Registered site customers (owner, coordinator).' },
       { name: 'Admin Settings & users', description: 'Owner only.' },
     ],
     paths: {
@@ -193,6 +204,7 @@ export function openapiSpec() {
             '- Send the same `Idempotency-Key` when retrying: within 10 minutes the original reference is returned with **200** instead of creating a duplicate.',
             '- `website` is a honeypot — leave it out or empty; a filled value is rejected as spam.',
             '- When Cloudflare Turnstile is enabled on the server, `cf-turnstile-response` is required.',
+            '- If the request carries a customer session cookie (`jl_cid`, see **Account**), the enquiry is linked to that account and appears in `GET /api/v1/account/me/enquiries`.',
             '',
             '⚠️ **Try it out creates a real enquiry** that staff will see.',
           ].join('\n'),
@@ -225,6 +237,90 @@ export function openapiSpec() {
             }),
             ...errs(429, 500),
           },
+        },
+      },
+
+      // ------------------------------------------------------------ customer accounts
+      '/api/v1/account/register': {
+        post: {
+          tags: ['Account'],
+          summary: 'Create a customer account',
+          description: [
+            'Creates the account and signs the customer in: sets the `jl_cid` cookie and returns `csrf_token` for later writes.',
+            '',
+            '- `email` is stored lower-case and must be unique (case-insensitive) → **409** `email_taken`.',
+            '- `password`: 8–200 characters. Stored as an Argon2id hash, never returned.',
+            '- `phone` (optional): international format, e.g. `+996 555 123 456`.',
+            '- `language` (optional): `en`, `ru` or `ky` — used for e-mails and the account page. Defaults to `lang`, then `en`.',
+            '- Validation messages in `errors[].message` are in `lang`.',
+          ].join('\n'),
+          operationId: 'accountRegister',
+          requestBody: {
+            required: true,
+            content: json(ref('RegisterRequest'), { name: 'Aigerim Sadykova', email: 'aigerim@example.com', password: 'mountains123', phone: '+996 555 123 456', language: 'ru', lang: 'ru' }),
+          },
+          responses: {
+            201: { description: 'Account created and signed in. Sets the `jl_cid` cookie.', headers: { Location: { schema: { type: 'string' }, description: '`/api/v1/account/me`' } }, content: json(ref('AccountSession')) },
+            403: problem('Request from another site (Origin check).', { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'Cross-site request' }),
+            409: problem('An account with this email already exists — sign in instead.', { type: 'about:blank', title: 'Conflict', status: 409, detail: 'An account with this email already exists', reason: 'email_taken', errors: [{ field: 'email', keyword: 'taken', params: {}, message: 'This value is not valid.' }] }),
+            ...errs(400, 415, 422, 429, 500),
+          },
+        },
+      },
+      '/api/v1/account/login': {
+        post: {
+          tags: ['Account'],
+          summary: 'Sign in',
+          description: 'Checks email (case-insensitive) and password, sets the `jl_cid` cookie (30 days) and returns `csrf_token`. Five wrong passwords lock the account for 15 minutes.',
+          operationId: 'accountLogin',
+          requestBody: { required: true, content: json({ type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } } }, { email: 'aigerim@example.com', password: 'mountains123' }) },
+          responses: {
+            200: { description: 'Signed in. Sets the `jl_cid` cookie.', content: json(ref('AccountSession')) },
+            401: problem('Wrong email or password (the same answer for unknown emails).', { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Wrong email or password', reason: 'invalid' }),
+            403: problem('Request from another site (Origin check).', { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'Cross-site request' }),
+            423: problem('Locked for 15 minutes after 5 wrong passwords.', { type: 'about:blank', title: 'Locked', status: 423, detail: 'Too many failed attempts — the account is locked for 15 minutes', reason: 'locked' }),
+            ...errs(400, 415, 429, 500),
+          },
+        },
+      },
+      '/api/v1/account/logout': {
+        post: {
+          tags: ['Account'],
+          summary: 'Sign out',
+          description: 'Ends this session on the server and clears the cookie. Other devices stay signed in.',
+          operationId: 'accountLogout',
+          security: CUSTOMER_WRITE,
+          responses: { 204: { description: 'Signed out' }, 401: C401, 403: C403 },
+        },
+      },
+      '/api/v1/account/me': {
+        get: {
+          tags: ['Account'],
+          summary: 'Current customer',
+          description: 'Profile of the signed-in customer and the `csrf_token` of this session (use it after a page reload).',
+          operationId: 'accountMe',
+          security: CUSTOMER,
+          responses: { 200: { description: 'Profile', content: json(ref('AccountSession')) }, 401: C401 },
+        },
+        patch: {
+          tags: ['Account'],
+          summary: 'Update profile',
+          description: 'Change `name`, `phone` and/or `language`. Omitted fields stay as they are; `phone: ""` removes the phone. The email cannot be changed.',
+          operationId: 'accountUpdate',
+          security: CUSTOMER_WRITE,
+          requestBody: { required: true, content: json({ type: 'object', properties: { name: { type: 'string', minLength: 2, maxLength: 120 }, phone: { type: 'string', maxLength: 32, description: 'International format, or empty to remove.' }, language: { type: 'string', enum: ['en', 'ru', 'ky'] } } }, { name: 'Aigerim S.', phone: '+996 700 000 001', language: 'ky' }) },
+          responses: { 200: { description: 'Updated profile', content: json({ type: 'object', properties: { customer: ref('Customer') } }) }, 401: C401, 403: C403, ...errs(400, 415, 422) },
+        },
+      },
+      '/api/v1/account/me/enquiries': {
+        get: {
+          tags: ['Account'],
+          summary: 'My enquiries',
+          description: 'Enquiries the customer sent while signed in, newest first, with their current status. Titles are in `lang` (default: the customer’s language). Only enquiries linked to this account are returned — never matched by email.',
+          operationId: 'accountEnquiries',
+          security: CUSTOMER,
+          parameters: [{ ...LANG, schema: { type: 'string', enum: ['en', 'ru', 'ky'] }, description: 'Language of tour titles. Default: the customer’s language.' }],
+          responses: { 200: { description: 'Enquiries', content: json({ type: 'object', properties: { items: { type: 'array', items: ref('CustomerEnquiry') } } }) }, 401: C401 },
         },
       },
 
@@ -383,6 +479,20 @@ export function openapiSpec() {
           responses: { 200: { description: 'Enquiries', content: json({ type: 'object', properties: { items: { type: 'array', items: ref('AdminEnquiry') }, next_cursor: { type: ['integer', 'null'] } } }) }, ...errs(401, 403) },
         },
       },
+      '/api/v1/admin/customers': {
+        get: {
+          tags: ['Admin Customers'],
+          summary: 'List registered customers',
+          description: 'Roles: owner, coordinator. Newest first, with the number of linked enquiries. Password hashes are never returned.',
+          operationId: 'adminListCustomers',
+          security: ADMIN,
+          parameters: [
+            { name: 'q', in: 'query', description: 'Part of name or email.', schema: { type: 'string', example: 'aigerim' } },
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500, default: 100 } },
+          ],
+          responses: { 200: { description: 'Customers', content: json({ type: 'object', properties: { items: { type: 'array', items: ref('AdminCustomer') } } }) }, ...errs(401, 403) },
+        },
+      },
       '/api/v1/admin/enquiries/export.csv': {
         get: {
           tags: ['Admin Enquiries'],
@@ -443,8 +553,70 @@ export function openapiSpec() {
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: 'jl_sid', description: 'HttpOnly session cookie set by sign-in. The browser sends it automatically — sign in via `auth/login` + `auth/verify-2fa` or at /admin.' },
         csrf: { type: 'apiKey', in: 'header', name: 'X-CSRF-Token', description: 'Required on admin POST/PATCH/DELETE. Get it from `GET /api/v1/admin/session` (or the sign-in responses). This page fills it in automatically.' },
+        customerSession: { type: 'apiKey', in: 'cookie', name: 'jl_cid', description: 'HttpOnly customer session cookie (30 days) set by `account/register` or `account/login`. The browser sends it automatically.' },
+        customerCsrf: { type: 'apiKey', in: 'header', name: 'X-CSRF-Token', description: 'Required on customer writes (PATCH /me, logout). Use `csrf_token` from register / login / `GET /me`. This page fills it in automatically.' },
       },
       schemas: {
+        RegisterRequest: {
+          type: 'object',
+          required: ['name', 'email', 'password'],
+          properties: {
+            name: { type: 'string', minLength: 2, maxLength: 120 },
+            email: { type: 'string', format: 'email', maxLength: 200 },
+            password: { type: 'string', format: 'password', minLength: 8, maxLength: 200 },
+            phone: { type: 'string', maxLength: 32, description: 'Optional, international format.' },
+            language: { type: 'string', enum: ['en', 'ru', 'ky'], description: 'Preferred language of the customer.' },
+            lang: { type: 'string', enum: ['en', 'ru', 'ky'], description: 'Language of validation messages in this response.' },
+          },
+        },
+        Customer: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', example: 7 },
+            email: { type: 'string', format: 'email', example: 'aigerim@example.com' },
+            name: { type: 'string', example: 'Aigerim Sadykova' },
+            phone: { type: ['string', 'null'], example: '+996 555 123 456' },
+            language: { type: 'string', enum: ['en', 'ru', 'ky'], example: 'ru' },
+            created_at: { type: 'string', format: 'date-time' },
+          },
+        },
+        AccountSession: {
+          type: 'object',
+          properties: {
+            customer: { $ref: '#/components/schemas/Customer' },
+            csrf_token: { type: 'string', description: 'Send as `X-CSRF-Token` on PATCH /me and POST /logout.', example: 'Xw3k…' },
+          },
+        },
+        CustomerEnquiry: {
+          type: 'object',
+          properties: {
+            reference: { type: 'string', example: 'JL-2026-00042' },
+            type: { type: 'string', enum: ['tour', 'experience', 'partner', 'general'] },
+            status: { type: 'string', enum: ['new', 'contacted', 'proposal_sent', 'won', 'lost'], description: '`new` received · `contacted` in progress · `proposal_sent` · `won` confirmed · `lost` closed.' },
+            created_at: { type: 'string', format: 'date-time' },
+            tour: { type: ['object', 'null'], properties: { slug: { type: 'string' }, title: { type: 'string' } }, example: { slug: 'ala-kul-pass-trek', title: 'Ala-Kul Pass Trek' } },
+            experience: { type: ['object', 'null'], properties: { slug: { type: 'string' }, title: { type: 'string' } } },
+            departure: { type: ['object', 'null'], properties: { start_date: { type: 'string', format: 'date' }, end_date: { type: 'string', format: 'date' } } },
+            preferred_month: { type: ['string', 'null'], example: '2027-07' },
+            travellers: { type: ['integer', 'null'], example: 2 },
+            single_rooms: { type: ['integer', 'null'], example: 0 },
+            message: { type: ['string', 'null'] },
+            estimate_total_usd: { type: ['integer', 'null'], description: 'Non-binding estimate at the time of sending, whole USD.', example: 2360 },
+          },
+        },
+        AdminCustomer: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            email: { type: 'string', format: 'email' },
+            name: { type: 'string' },
+            phone: { type: ['string', 'null'] },
+            language: { type: 'string', enum: ['en', 'ru', 'ky'] },
+            created_at: { type: 'string', format: 'date-time' },
+            last_login_at: { type: ['string', 'null'], format: 'date-time' },
+            enquiries: { type: 'integer', description: 'Enquiries linked to this account.' },
+          },
+        },
         Problem: {
           type: 'object',
           description: 'RFC 9457 problem details.',
@@ -682,6 +854,9 @@ export function openapiSpec() {
                 departure_start: { type: ['string', 'null'], format: 'date' },
                 departure_end: { type: ['string', 'null'], format: 'date' },
                 experience_slug: { type: ['string', 'null'] },
+                customer_id: { type: ['integer', 'null'], description: 'Set when the enquiry was sent by a signed-in customer.' },
+                customer_name: { type: ['string', 'null'] },
+                customer_email: { type: ['string', 'null'] },
                 events: { type: 'array', items: { type: 'object', properties: { type: { type: 'string', example: 'status_changed', description: 'created, status_changed, assigned, note, telegram_sent, email_sent, ack_sent, notify_retry, notify_dead' }, payload: { type: 'object' }, user_email: { type: ['string', 'null'] }, created_at: { type: 'string', format: 'date-time' } } } },
                 jobs: { type: 'array', items: { type: 'object', properties: { kind: { type: 'string', enum: ['telegram', 'staff_email', 'ack_email'] }, status: { type: 'string', enum: ['pending', 'processing', 'done', 'dead'] }, attempts: { type: 'integer' }, last_error: { type: ['string', 'null'] }, run_at: { type: 'string', format: 'date-time' }, done_at: { type: ['string', 'null'], format: 'date-time' } } } },
               },

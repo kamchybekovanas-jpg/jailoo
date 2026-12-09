@@ -35,3 +35,16 @@ export const quoteSchema = {
     lang: { type: 'string', enum: ['en', 'ru', 'ky'] },
   },
 };
+
+export const registerSchema = {
+  $id: 'register',
+  type: 'object',
+  required: ['name', 'email', 'password'],
+  properties: {
+    name: { type: 'string', minLength: 2, maxLength: 120 },
+    email: { type: 'string', format: 'email', maxLength: 200 },
+    phone: { type: 'string', maxLength: 32, pattern: '^\\+[1-9][0-9 ()\\-]{6,28}$', patternName: 'phone' },
+    password: { type: 'string', minLength: 8, maxLength: 200 },
+    language: { type: 'string', enum: ['en', 'ru', 'ky'] },
+  },
+};

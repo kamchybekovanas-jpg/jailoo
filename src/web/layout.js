@@ -54,6 +54,7 @@ export function header(ctx, lang, { overHero = false } = {}) {
           </ul>
         </nav>
         ${langSwitcher(ctx, lang)}
+        <a class="site-nav__account" href="/${lang}/account"${attrs({ 'aria-current': section === 'account' ? 'page' : null })}>${icon('user', { size: 22 })}<span>${t(lang, 'nav.account')}</span></a>
         <a class="btn btn--primary site-nav__cta" href="/${lang}/plan-your-trip"${attrs({ 'aria-current': section === 'plan-your-trip' ? 'page' : null })}>${t(lang, 'nav.plan')}</a>
       </div>
     </div>

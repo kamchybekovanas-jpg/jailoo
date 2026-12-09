@@ -3,6 +3,7 @@ import { html } from '../lib/html.js';
 import { q, q1 } from '../lib/db/index.js';
 import { listEnquiries, getEnquiry, updateEnquiry, exportCsv, STATUSES, TYPES } from '../services/enquiries.js';
 import { outboxHealth } from '../services/outbox.js';
+import { listCustomers } from '../services/customers.js';
 import { getGapReport } from './gaps.js';
 import { adminPage, csrfField, select, input, field, statusBadge, fmtDate, ROLE_CAN } from './layout.js';
 
@@ -110,6 +111,40 @@ export function registerEnquiryAdmin(router, { guard }) {
     );
   });
 
+  // Registered site customers (accounts created on /{lang}/account/register).
+  router.get('/admin/customers', async (ctx) => {
+    if (!(await guard(ctx, ROLE_CAN.enquiriesWrite))) return;
+    const search = ctx.query.q ? String(ctx.query.q).slice(0, 100) : '';
+    const rows = await listCustomers({ search });
+    ctx.html(
+      200,
+      adminPage({
+        ctx,
+        title: 'Customers',
+        active: '/admin/customers',
+        wide: true,
+        body: html`<div class="head-row"><h1>Customers</h1><span class="muted">${rows.length}${rows.length === 200 ? '+' : ''} registered</span></div>
+      <p class="muted small">People who created an account on the site. Enquiries they send while signed in are linked to their account and shown to them under “My account”.</p>
+      <form class="afilters" method="get" action="/admin/customers" role="search">
+        ${field('Search', input('q', search, { id: 'q', placeholder: 'Name or email' }), { id: 'q' })}
+        <button class="abtn abtn--primary" type="submit">Search</button>
+      </form>
+      <table class="atable">
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Lang</th><th>Registered</th><th>Last sign-in</th><th>Enquiries</th></tr></thead>
+        <tbody>
+          ${rows.length
+            ? rows.map(
+                (c) => html`<tr><td>${c.id}</td><td>${c.name}</td><td><a href="mailto:${c.email}">${c.email}</a></td><td>${c.phone || '—'}</td>
+              <td>${c.language.toUpperCase()}</td><td>${fmtDate(c.created_at)}</td><td>${c.last_login_at ? fmtDate(c.last_login_at) : '—'}</td>
+              <td>${c.enquiries ? html`<a href="/admin/enquiries?q=${encodeURIComponent(c.email)}">${c.enquiries}</a>` : '0'}</td></tr>`,
+              )
+            : html`<tr><td colspan="8">${search ? 'No customers match.' : 'No registered customers yet.'}</td></tr>`}
+        </tbody>
+      </table>`,
+      }),
+    );
+  });
+
   router.get('/admin/enquiries/export.csv', async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.enquiriesWrite))) return;
     const csv = await exportCsv(filtersFrom(ctx.query));
@@ -168,6 +203,7 @@ export function registerEnquiryAdmin(router, { guard }) {
             <dt>Type</dt><dd>${e.type}</dd>
             <dt>Name</dt><dd>${e.name}</dd>
             <dt>Email</dt><dd><a href="mailto:${e.email}?subject=${encodeURIComponent(e.reference)}">${e.email}</a></dd>
+            <dt>Account</dt><dd>${e.customer_id ? html`<a href="/admin/customers?q=${encodeURIComponent(e.customer_email || '')}">Registered customer #${e.customer_id}</a>${e.customer_email && e.customer_email !== e.email.toLowerCase() ? html` <span class="muted small">(${e.customer_email})</span>` : ''}` : html`<span class="muted">Guest (not signed in)</span>`}</dd>
             <dt>Phone / WhatsApp</dt><dd>${e.phone ? html`${e.phone} · <a href="${wa}" rel="noopener">Open WhatsApp</a>` : '—'}</dd>
             <dt>Language</dt><dd>${e.language.toUpperCase()}</dd>
             <dt>Tour</dt><dd>${e.tour_title ? html`<a href="/en/tours/${e.tour_slug}">${e.tour_title}</a>` : '—'}</dd>

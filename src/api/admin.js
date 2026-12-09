@@ -1,6 +1,7 @@
 // Back-office JSON API under /api/v1/admin (§12). Every state-changing request needs a
 // valid session, a same-origin Origin header and the X-CSRF-Token from GET /session.
 import { config } from '../config.js';
+import { listCustomers } from '../services/customers.js';
 import { q } from '../lib/db/index.js';
 import { HttpError } from '../lib/http/core.js';
 import { guard } from '../admin/routes.js';
@@ -147,6 +148,11 @@ export function registerAdminApi(router, { limiter }) {
     if (ctx.query.q) f.search = String(ctx.query.q).slice(0, 100);
     const { rows, nextCursor } = await listEnquiries({ ...f, cursor: ctx.query.cursor, limit: Math.min(Number(ctx.query.limit) || 50, 200) });
     ctx.json(200, { items: rows.map(({ ip_hash, idempotency_key, ...r }) => r), next_cursor: nextCursor });
+  });
+  router.get('/api/v1/admin/customers', async (ctx) => {
+    if (!(await guard(ctx, ROLE_CAN.enquiriesWrite))) return;
+    const items = await listCustomers({ search: ctx.query.q ? String(ctx.query.q).slice(0, 100) : '', limit: Math.min(Math.max(Number(ctx.query.limit) || 100, 1), 500) });
+    ctx.json(200, { items });
   });
   router.get('/api/v1/admin/enquiries/export.csv', async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.enquiriesWrite))) return;

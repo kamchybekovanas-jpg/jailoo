@@ -121,6 +121,7 @@ export function registerPublicApi(router, { limiter }) {
         lang,
         turnstileToken: body['cf-turnstile-response'],
         referrer: ctx.headers.referer,
+        customerId: ctx.state.customer?.id,
       });
       ctx.header('location', `/api/v1/enquiries/${r.reference}`);
       ctx.json(r.created ? 201 : 200, {

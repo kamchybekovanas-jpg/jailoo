@@ -112,8 +112,8 @@ export async function submitEnquiry(input, meta) {
         await c.query(
           `INSERT INTO enquiries (reference, type, name, email, phone, tour_id, departure_id, experience_id, preferred_month,
              travellers, single_rooms, message, language, estimate_snapshot, utm, referrer,
-             turnstile_status, idempotency_key, ip_hash)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, $14::jsonb, $15::jsonb, $16, $17, $18, $19)
+             turnstile_status, idempotency_key, ip_hash, customer_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, $14::jsonb, $15::jsonb, $16, $17, $18, $19, $20)
            RETURNING id, reference`,
           [
             reference,
@@ -135,6 +135,7 @@ export async function submitEnquiry(input, meta) {
             turnstile,
             idemKey,
             ipHash(meta.ip),
+            meta.customerId || null,
           ],
         )
       ).rows[0];
@@ -192,10 +193,12 @@ export async function listEnquiries({ status, type, from, to, assignee, search, 
 export async function getEnquiry(reference) {
   const e = await q1(
     `SELECT e.*, u.name AS assignee_name, u.email AS assignee_email, t.slug AS tour_slug, x.slug AS experience_slug,
+       cu.name AS customer_name, cu.email AS customer_email,
        d.start_date AS departure_start, d.end_date AS departure_end,
        (SELECT value FROM translations tr WHERE tr.entity='tour' AND tr.entity_id=e.tour_id AND tr.lang='en' AND tr.field='title') AS tour_title
      FROM enquiries e LEFT JOIN users u ON u.id = e.assignee_id LEFT JOIN tours t ON t.id = e.tour_id
      LEFT JOIN experiences x ON x.id = e.experience_id LEFT JOIN departures d ON d.id = e.departure_id
+     LEFT JOIN customers cu ON cu.id = e.customer_id
      WHERE e.reference = $1`,
     [reference],
   );

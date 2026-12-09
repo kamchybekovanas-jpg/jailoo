@@ -17,6 +17,7 @@ const SEED_MEDIA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 const SEED_TYPES = { avif: 'image/avif', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 import { escapeHtml } from '../lib/html.js';
 import * as P from './pages.js';
+import { registerAccountRoutes } from './account.js';
 
 const LANG_COOKIE = 'lang';
 const PUBLIC_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=30';
@@ -67,7 +68,7 @@ async function handleFormPost(ctx, render, { limiter }) {
     return sendPage(ctx, P.errorPage({ ...b, status: 429 }), { status: 429, cache: 'no-store' });
   }
   try {
-    const r = await submitEnquiry(body, { ip: ctx.ip, idempotencyKey: body.idempotency_key, lang: b.lang, turnstileToken: body['cf-turnstile-response'], referrer: ctx.headers.referer });
+    const r = await submitEnquiry(body, { ip: ctx.ip, idempotencyKey: body.idempotency_key, lang: b.lang, turnstileToken: body['cf-turnstile-response'], referrer: ctx.headers.referer, customerId: ctx.state.customer?.id });
     const tour = /^[a-z0-9-]{1,80}$/.test(body.tour || '') ? `&tour=${body.tour}` : '';
     ctx.redirect(`/${b.lang}/plan-your-trip/thank-you?ref=${r.reference}&type=${encodeURIComponent(body.type || 'tour')}${tour}`, 303);
   } catch (err) {
@@ -87,7 +88,9 @@ export function registerPublicRoutes(router, { limiter }) {
   });
 
   // Bare paths without language (e.g. /tours) → negotiated language.
-  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq']) {
+  registerAccountRoutes(router, { limiter });
+
+  for (const p of ['/tours', '/experiences', '/partners', '/about', '/plan-your-trip', '/faq', '/account', '/account/login', '/account/register']) {
     router.get(p, (ctx) => ctx.redirect(`/${negotiateLang(ctx)}${p}${ctx.url.search}`, 302));
   }
 
@@ -143,6 +146,8 @@ export function registerPublicRoutes(router, { limiter }) {
     if (values.interest && !values.type) values.type = 'experience';
     if (values.tour && !b.cat.toursBySlug.has(values.tour)) delete values.tour; // unknown slug ignored (TOUR-02)
     if (values.type && !['tour', 'experience', 'general'].includes(values.type)) delete values.type;
+    const c = ctx.state.customer;
+    if (c) Object.assign(values, { name: c.name, email: c.email, ...(c.phone ? { phone: c.phone } : {}) });
     const out = P.planPage({ ...b, values });
     sendPage(ctx, out.html, { cache: 'private, no-store' });
   });
@@ -165,7 +170,7 @@ export function registerPublicRoutes(router, { limiter }) {
   router.get('/robots.txt', (ctx) => {
     const body = config.noindexAll
       ? 'User-agent: *\nDisallow: /\n'
-      : `User-agent: *\nDisallow: /admin\nDisallow: /api\nDisallow: /*/plan-your-trip/thank-you\n\nSitemap: ${config.publicBaseUrl}/sitemap.xml\n`;
+      : `User-agent: *\nDisallow: /admin\nDisallow: /api\nDisallow: /*/plan-your-trip/thank-you\nDisallow: /*/account\n\nSitemap: ${config.publicBaseUrl}/sitemap.xml\n`;
     ctx.header('cache-control', 'public, max-age=3600');
     ctx.send(200, body, 'text/plain; charset=utf-8');
   });

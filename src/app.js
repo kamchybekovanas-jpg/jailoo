@@ -8,9 +8,11 @@ import { PgError } from './lib/db/pg.js';
 import { serveAsset } from './web/assets.js';
 import { registerPublicRoutes, negotiateLang } from './web/routes.js';
 import { registerPublicApi } from './api/public.js';
+import { registerAccountApi } from './api/account.js';
 import { registerAdmin } from './admin/routes.js';
 import { registerAdminApi } from './api/admin.js';
 import { getSession, SESSION_COOKIE } from './services/auth.js';
+import { getCustomerSession, CUSTOMER_COOKIE } from './services/customers.js';
 import { getSettings } from './services/settings.js';
 import { errorPage } from './web/pages.js';
 import { captureException } from './lib/sentry.js';
@@ -63,6 +65,8 @@ function checkBasicAuth(ctx) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+const CUSTOMER_PATHS = /^\/(?:(?:en|ru|ky)\/(?:account|plan-your-trip|partners)(?:\/|$)|api\/v1\/(?:account|enquiries)(?:\/|$))/;
+
 const langFromPath = (p) => {
   const m = /^\/(en|ru|ky)(\/|$)/.exec(p);
   return m ? m[1] : null;
@@ -74,6 +78,7 @@ export function createApp() {
   const app = { router, limiter, defaultHeaders };
 
   registerPublicApi(router, { limiter });
+  registerAccountApi(router, { limiter });
   registerAdminApi(router, { limiter });
   registerAdmin(router, { limiter });
   registerPublicRoutes(router, { limiter });
@@ -122,6 +127,12 @@ export function createApp() {
           ctx.state.session = s;
           if (s.stage === 'active') ctx.state.user = { id: s.user_id, email: s.email, name: s.name, role: s.role };
         }
+      }
+      // Customer session: only where it changes the response (account pages, the enquiry
+      // form and its API), so the rest of the public site stays cacheable.
+      if (ctx.cookies[CUSTOMER_COOKIE] && CUSTOMER_PATHS.test(ctx.path)) {
+        const c = await getCustomerSession(ctx.cookies[CUSTOMER_COOKIE]);
+        if (c) ctx.state.customer = c;
       }
       const { matches, pathMatched } = router.matchAll(ctx.method, ctx.path);
       for (const { route, params } of matches) {
