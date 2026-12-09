@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { config, LANGS } from './config.js';
 import { log } from './lib/log.js';
 import { Context, HttpError, Router, RateLimiter } from './lib/http/core.js';
+import { PgError } from './lib/db/pg.js';
 import { serveAsset } from './web/assets.js';
 import { registerPublicRoutes, negotiateLang } from './web/routes.js';
 import { registerPublicApi } from './api/public.js';
@@ -129,7 +130,13 @@ export function createApp() {
         if (ctx.done) break;
       }
       if (!ctx.done) await renderError(ctx, pathMatched && !matches.length ? 405 : 404);
-    } catch (err) {
+    } catch (caught) {
+      let err = caught;
+      // Database constraint errors caused by client input are client errors, not 500s.
+      if (err instanceof PgError) {
+        if (err.code === '23505') err = new HttpError(409, 'Conflict', `Already exists (${err.constraint || 'unique value'})`);
+        else if (['23514', '22P02', '23502', '22007', '22008', '22003', '23503'].includes(err.code)) err = new HttpError(422, 'Unprocessable Content', err.message);
+      }
       const status = err instanceof HttpError || (err?.status >= 400 && err?.status < 600) ? err.status : 500;
       if (status >= 500) {
         log.error({ err, path: ctx.path, request_id: ctx.requestId }, 'request failed');

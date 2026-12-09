@@ -38,7 +38,7 @@ function walk(dir) {
       const hash = createHash('sha256').update(data).digest('hex').slice(0, 10);
       const entry = { data, type, hash };
       if (/^(text|application\/(json|manifest)|image\/svg)/.test(type) && data.length > 512) {
-        entry.br = zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } });
+        entry.br = zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: data.length > 300_000 ? 6 : 11 } });
         entry.gz = zlib.gzipSync(data, { level: 9 });
       }
       files.set(rel, entry);

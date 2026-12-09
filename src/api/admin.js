@@ -60,18 +60,22 @@ export function registerAdminApi(router, { limiter }) {
     const tours = await Promise.all(rows.map((r) => loadTourWorking(r.id)));
     ctx.json(200, { items: tours.map((t) => ({ id: t.id, slug: t.slug, status: t.status, title: t.i18n.en?.title, has_unpublished_changes: t.has_unpublished_changes, completeness: tourCompleteness(t).byLang })) });
   });
+  const tourId = (ctx) => (/^\d{1,9}$/.test(ctx.params.id) ? Number(ctx.params.id) : null);
   router.get('/api/v1/admin/tours/:id', async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.content))) return;
-    const t = await loadTourWorking(Number(ctx.params.id));
+    const t = tourId(ctx) && (await loadTourWorking(tourId(ctx)));
     if (!t) return ctx.problem(404, 'Not Found');
     ctx.json(200, { ...t, completeness: tourCompleteness(t), publish_problems: tourPublishProblems(t) });
   });
   const writeTour = async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.content))) return;
     const b = await ctx.body({ limit: 512 * 1024 });
-    const id = ctx.params.id ? Number(ctx.params.id) : null;
+    if (!b || typeof b !== 'object' || Buffer.isBuffer(b) || Array.isArray(b)) return ctx.problem(415, 'Unsupported Media Type', 'Send a JSON object');
+    const id = ctx.params.id ? tourId(ctx) : null;
+    if (ctx.params.id && !id) return ctx.problem(404, 'Not Found');
     const current = id ? await loadTourWorking(id) : null;
     if (id && !current) return ctx.problem(404, 'Not Found');
+    if (!id && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(b.slug || ''))) return ctx.problem(422, 'Unprocessable Content', 'slug is required: lowercase letters, digits and hyphens', { errors: [{ field: 'slug', keyword: 'pattern' }] });
     const parts = ['basics', 'content', 'days', 'prices'].filter((p) => (p === 'basics' ? Object.keys(b).some((k) => !['i18n', 'days', 'tiers', 'supplements'].includes(k)) : p === 'content' ? b.i18n : p === 'days' ? b.days : b.tiers || b.supplements));
     const merged = { ...(current || {}), ...b, tiers: b.tiers || current?.tiers, supplements: b.supplements || current?.supplements };
     const newId = await saveTourWorking(id, merged, { parts: id ? parts : ['basics', 'content', 'days', 'prices'], userId: ctx.state.user.id });
@@ -81,8 +85,9 @@ export function registerAdminApi(router, { limiter }) {
   router.patch('/api/v1/admin/tours/:id', writeTour);
   router.post('/api/v1/admin/tours/:id/publish', async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.content))) return;
+    if (!tourId(ctx)) return ctx.problem(404, 'Not Found');
     try {
-      await publishTour(Number(ctx.params.id), { userId: ctx.state.user.id });
+      await publishTour(tourId(ctx), { userId: ctx.state.user.id });
       ctx.json(200, { ok: true });
     } catch (err) {
       if (err instanceof PublishBlockedError) return ctx.problem(422, 'Unprocessable Content', 'Publishing blocked', { problems: err.problems });
@@ -91,7 +96,8 @@ export function registerAdminApi(router, { limiter }) {
   });
   router.delete('/api/v1/admin/tours/:id', async (ctx) => {
     if (!(await guard(ctx, ROLE_CAN.owner))) return;
-    await q('DELETE FROM tours WHERE id = $1', [Number(ctx.params.id)]);
+    const gone = tourId(ctx) ? await q('DELETE FROM tours WHERE id = $1 RETURNING id', [tourId(ctx)]) : [];
+    if (!gone.length) return ctx.problem(404, 'Not Found');
     await audit({ userId: ctx.state.user.id, action: 'delete', entity: 'tour', entityId: ctx.params.id });
     ctx.json(200, { ok: true });
   });

@@ -33,6 +33,9 @@ try {
 } catch {
   /* ignore */
 }
+// Obvious test fixtures are not secrets.
+const ALLOW = [/1234567890:good-token-good-token-good-token-xx/g, /1111111111:invalidated-token-invalidated-token-x/g];
+for (const a of ALLOW) text = text.replace(a, '[test-fixture]');
 const hits = PATTERNS.filter(([re]) => re.test(text)).map(([, name]) => name);
 if (hits.length) {
   console.error(`secret scan: possible secrets found — ${hits.join(', ')}`);

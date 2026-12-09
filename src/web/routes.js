@@ -5,6 +5,8 @@ import { getCatalogue, getTourPreview } from '../services/catalogue.js';
 import { getSettings } from '../services/settings.js';
 import { submitEnquiry, EnquiryRejected } from '../services/enquiries.js';
 import { loadTourWorking } from '../services/content.js';
+import { openapiSpec } from '../api/openapi.js';
+import { assetUrl } from './assets.js';
 import { outboxHealth } from '../services/outbox.js';
 import { storage } from '../lib/storage.js';
 import { readFile } from 'node:fs/promises';
@@ -206,6 +208,38 @@ export function registerPublicRoutes(router, { limiter }) {
     ctx.header('x-content-type-options', 'nosniff');
     ctx.send(200, obj.data, obj.contentType || 'application/octet-stream');
   });
+
+  // ------------------------------------------------------------ API documentation (Swagger)
+  router.get('/api/openapi.json', (ctx) => {
+    ctx.header('cache-control', 'no-cache');
+    ctx.header('access-control-allow-origin', '*');
+    ctx.json(200, openapiSpec());
+  });
+  router.get('/api/docs', (ctx) => {
+    ctx.header('cache-control', 'no-cache');
+    ctx.header('x-robots-tag', 'noindex');
+    ctx.html(
+      200,
+      `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jailoo API — Swagger</title>
+<link rel="icon" href="${assetUrl('/img/favicon.svg')}" type="image/svg+xml">
+<link rel="stylesheet" href="${assetUrl('/vendor/swagger-ui/swagger-ui.css')}">
+<style>body{margin:0;background:#fafafa}.topbar-jl{background:#18222B;color:#F5F1E8;padding:12px 20px;font:600 18px/1.2 Georgia,serif;letter-spacing:.12em}.topbar-jl a{color:#F5F1E8;font:400 14px system-ui,sans-serif;letter-spacing:0;margin-left:16px}</style>
+</head>
+<body>
+<div class="topbar-jl">JAILOO <a href="/">Website</a><a href="/admin">Back office</a><a href="/api/openapi.json">openapi.json</a></div>
+<div id="swagger-ui"></div>
+<script src="${assetUrl('/vendor/swagger-ui/swagger-ui-bundle.js')}"></script>
+<script src="${assetUrl('/js/api-docs.js')}"></script>
+</body>
+</html>`,
+    );
+  });
+  for (const p of ['/docs', '/swagger', '/api', '/api/']) router.get(p, (ctx) => ctx.redirect('/api/docs', 302));
 
   // ------------------------------------------------------------ health
   router.get('/healthz', (ctx) => {
