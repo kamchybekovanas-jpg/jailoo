@@ -130,15 +130,16 @@ export function registerEnquiryAdmin(router, { guard }) {
         <button class="abtn abtn--primary" type="submit">Search</button>
       </form>
       <table class="atable">
-        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Lang</th><th>Registered</th><th>Last sign-in</th><th>Enquiries</th></tr></thead>
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Email confirmed</th><th>Lang</th><th>Registered</th><th>Last sign-in</th><th>Enquiries</th></tr></thead>
         <tbody>
           ${rows.length
             ? rows.map(
                 (c) => html`<tr><td>${c.id}</td><td>${c.name}</td><td><a href="mailto:${c.email}">${c.email}</a></td><td>${c.phone || '—'}</td>
+              <td>${c.email_verified_at ? html`<span class="badge badge--won">yes</span>` : html`<span class="badge badge--warn">no</span>`}</td>
               <td>${c.language.toUpperCase()}</td><td>${fmtDate(c.created_at)}</td><td>${c.last_login_at ? fmtDate(c.last_login_at) : '—'}</td>
               <td>${c.enquiries ? html`<a href="/admin/enquiries?q=${encodeURIComponent(c.email)}">${c.enquiries}</a>` : '0'}</td></tr>`,
               )
-            : html`<tr><td colspan="8">${search ? 'No customers match.' : 'No registered customers yet.'}</td></tr>`}
+            : html`<tr><td colspan="9">${search ? 'No customers match.' : 'No registered customers yet.'}</td></tr>`}
         </tbody>
       </table>`,
       }),

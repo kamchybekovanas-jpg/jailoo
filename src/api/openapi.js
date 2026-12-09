@@ -41,7 +41,7 @@ JSON API of **Jailoo**, a trilingual (EN / RU / KY) website for small-group tour
 
 ### Quick start
 - **Public endpoints** (tours, price estimate, enquiries) need no authentication — press **Try it out** and **Execute**.
-- **Customer accounts**: \`POST /api/v1/account/register\` (or \`/login\`) sets the \`jl_cid\` cookie and returns a \`csrf_token\`.
+- **Customer accounts**: \`POST /api/v1/account/register\` (or \`/login\`) sets the \`jl_cid\` cookie, returns a \`csrf_token\` and emails a confirmation link.
   After that, \`GET /api/v1/account/me\` and \`/me/enquiries\` work right here; enquiries sent with \`POST /api/v1/enquiries\`
   while signed in are linked to the account. This page adds the customer \`X-CSRF-Token\` for you.
 - **Admin endpoints** need a staff session cookie. Either sign in to [/admin](/admin) in another tab of this browser,
@@ -253,6 +253,7 @@ export function openapiSpec() {
             '- `phone` (optional): international format, e.g. `+996 555 123 456`.',
             '- `language` (optional): `en`, `ru` or `ky` — used for e-mails and the account page. Defaults to `lang`, then `en`.',
             '- Validation messages in `errors[].message` are in `lang`.',
+            '- A confirmation email with a link `/{lang}/account/verify/{token}` is sent (valid 48 h). Until then `email_verified` is `false`.',
           ].join('\n'),
           operationId: 'accountRegister',
           requestBody: {
@@ -310,6 +311,50 @@ export function openapiSpec() {
           security: CUSTOMER_WRITE,
           requestBody: { required: true, content: json({ type: 'object', properties: { name: { type: 'string', minLength: 2, maxLength: 120 }, phone: { type: 'string', maxLength: 32, description: 'International format, or empty to remove.' }, language: { type: 'string', enum: ['en', 'ru', 'ky'] } } }, { name: 'Aigerim S.', phone: '+996 700 000 001', language: 'ky' }) },
           responses: { 200: { description: 'Updated profile', content: json({ type: 'object', properties: { customer: ref('Customer') } }) }, 401: C401, 403: C403, ...errs(400, 415, 422) },
+        },
+      },
+      '/api/v1/account/verify/resend': {
+        post: {
+          tags: ['Account'],
+          summary: 'Send the confirmation email again',
+          description: 'For a signed-in customer whose email is not confirmed yet. Earlier links stop working. Limits: 1 per minute, 5 per hour per account.',
+          operationId: 'accountResendVerification',
+          security: CUSTOMER_WRITE,
+          responses: {
+            202: { description: 'Email queued', content: json({ type: 'object', properties: { sent: { type: 'boolean' }, email_verified: { type: 'boolean' } } }, { sent: true, email_verified: false }) },
+            200: { description: 'Already confirmed — nothing sent', content: json({ type: 'object', properties: { sent: { type: 'boolean' }, email_verified: { type: 'boolean' } } }, { sent: false, email_verified: true }) },
+            401: C401, 403: C403, ...errs(429),
+          },
+        },
+      },
+      '/api/v1/account/verify': {
+        post: {
+          tags: ['Account'],
+          summary: 'Confirm email with the token from the link',
+          description: 'For apps that handle the link themselves: send the last part of `/{lang}/account/verify/{token}`. The website link does the same in the browser. A token works once.',
+          operationId: 'accountVerifyEmail',
+          requestBody: { required: true, content: json({ type: 'object', required: ['token'], properties: { token: { type: 'string' } } }, { token: 'k3J9…' }) },
+          responses: { 200: { description: 'Confirmed', content: json({ type: 'object', properties: { customer: ref('Customer') } }) }, 410: problem('The link token is unknown, already used or expired.', { type: 'about:blank', title: 'Gone', status: 410, detail: 'The confirmation link is invalid, already used or expired', reason: 'invalid_token' }), ...errs(400, 415) },
+        },
+      },
+      '/api/v1/account/password/forgot': {
+        post: {
+          tags: ['Account'],
+          summary: 'Request a password-reset email',
+          description: 'Always answers **202**, whether or not an account exists (so emails cannot be probed). If it exists, a link `/{lang}/account/reset/{token}` valid for 60 minutes is emailed in `lang`. Limits: 5 per 15 min per IP, 3 per hour per account.',
+          operationId: 'accountForgotPassword',
+          requestBody: { required: true, content: json({ type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' }, lang: { type: 'string', enum: ['en', 'ru', 'ky'] } } }, { email: 'aigerim@example.com', lang: 'ru' }) },
+          responses: { 202: { description: 'Accepted', content: json({ type: 'object', properties: { accepted: { type: 'boolean' } } }, { accepted: true }) }, 403: problem('Request from another site (Origin check).'), ...errs(400, 415, 429) },
+        },
+      },
+      '/api/v1/account/password/reset': {
+        post: {
+          tags: ['Account'],
+          summary: 'Set a new password with the reset token',
+          description: 'Sets the new password, unlocks the account, confirms the email, signs out all other sessions and signs this client in (sets `jl_cid`).',
+          operationId: 'accountResetPassword',
+          requestBody: { required: true, content: json({ type: 'object', required: ['token', 'password'], properties: { token: { type: 'string' }, password: { type: 'string', format: 'password', minLength: 8, maxLength: 200 }, lang: { type: 'string', enum: ['en', 'ru', 'ky'] } } }, { token: 'k3J9…', password: 'new-password-123' }) },
+          responses: { 200: { description: 'Password changed, signed in', content: json(ref('AccountSession')) }, 410: problem('The link token is unknown, already used or expired.', { type: 'about:blank', title: 'Gone', status: 410, detail: 'The reset link is invalid, already used or expired', reason: 'invalid_token' }), 403: problem('Request from another site (Origin check).'), ...errs(400, 415, 422) },
         },
       },
       '/api/v1/account/me/enquiries': {
@@ -577,6 +622,7 @@ export function openapiSpec() {
             name: { type: 'string', example: 'Aigerim Sadykova' },
             phone: { type: ['string', 'null'], example: '+996 555 123 456' },
             language: { type: 'string', enum: ['en', 'ru', 'ky'], example: 'ru' },
+            email_verified: { type: 'boolean', description: 'True after the customer clicked the link in the confirmation email (or reset the password by email).', example: false },
             created_at: { type: 'string', format: 'date-time' },
           },
         },
@@ -614,6 +660,7 @@ export function openapiSpec() {
             language: { type: 'string', enum: ['en', 'ru', 'ky'] },
             created_at: { type: 'string', format: 'date-time' },
             last_login_at: { type: ['string', 'null'], format: 'date-time' },
+            email_verified_at: { type: ['string', 'null'], format: 'date-time' },
             enquiries: { type: 'integer', description: 'Enquiries linked to this account.' },
           },
         },

@@ -102,7 +102,8 @@ async function fail(job, err) {
 
 /** Process due jobs once. Returns the number processed. */
 export async function runOnce({ limit = 20 } = {}) {
-  const jobs = await claim(limit);
+  // UPDATE … RETURNING does not keep the subquery order: send oldest first.
+  const jobs = (await claim(limit)).sort((a, b) => new Date(a.run_at) - new Date(b.run_at) || Number(a.id) - Number(b.id));
   for (const job of jobs) {
     try {
       const result = await deliver(job);

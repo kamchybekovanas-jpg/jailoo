@@ -4,8 +4,9 @@
 import { config } from '../config.js';
 import {
   CUSTOMER_COOKIE, AccountError, publicCustomer, registerCustomer, authenticateCustomer, createCustomerSession,
-  revokeCustomerSession, updateCustomerProfile, customerEnquiries,
+  revokeCustomerSession, updateCustomerProfile, customerEnquiries, useCustomerToken, markEmailVerified, resetCustomerPassword, findCustomerByEmail,
 } from '../services/customers.js';
+import { sendVerification, sendPasswordReset } from '../services/customer-mail.js';
 import { setCustomerCookie, clearCustomerCookie } from '../web/account.js';
 import { errorMessage } from '../web/enquiry-form.js';
 import { LANGS } from '../config.js';
@@ -74,6 +75,7 @@ export function registerAccountApi(router, { limiter }) {
     try {
       const c = await registerCustomer({ ...body, language: body.language || lang });
       const s = await createCustomerSession(c.id);
+      await sendVerification(c, lang);
       setCustomerCookie(ctx, s);
       ctx.header('location', '/api/v1/account/me');
       ctx.json(201, { customer: publicCustomer(c), csrf_token: s.csrf });
@@ -130,6 +132,63 @@ export function registerAccountApi(router, { limiter }) {
       if (err instanceof AccountError) return accountProblem(ctx, err, langOf(ctx, body));
       throw err;
     }
+  });
+
+  router.post('/api/v1/account/verify/resend', async (ctx) => {
+    const c = requireCustomer(ctx, { write: true });
+    if (!c) return;
+    if (c.email_verified_at) return ctx.json(200, { sent: false, email_verified: true });
+    const quick = limiter.hit(`verify1:${c.id}`, 1, 60_000);
+    const hourly = quick.allowed ? limiter.hit(`verifyh:${c.id}`, 5, 60 * 60_000) : quick;
+    if (!hourly.allowed) {
+      ctx.header('retry-after', String(Math.ceil((hourly.resetAt - Date.now()) / 1000)));
+      return ctx.problem(429, 'Too Many Requests', 'One confirmation email per minute, 5 per hour');
+    }
+    await sendVerification(c, LANGS.includes(ctx.query.lang) ? ctx.query.lang : c.language);
+    ctx.json(202, { sent: true, email_verified: false });
+  });
+
+  router.post('/api/v1/account/verify', async (ctx) => {
+    noStore(ctx);
+    const body = await jsonBody(ctx);
+    if (!body) return ctx.problem(415, 'Unsupported Media Type', 'Send JSON');
+    const c = await useCustomerToken(body.token, 'verify');
+    if (!c) return ctx.problem(410, 'Gone', 'The confirmation link is invalid, already used or expired', { reason: 'invalid_token' });
+    ctx.json(200, { customer: publicCustomer(await markEmailVerified(c.id)) });
+  });
+
+  router.post('/api/v1/account/password/forgot', async (ctx) => {
+    noStore(ctx);
+    if (crossSite(ctx)) return ctx.problem(403, 'Forbidden', 'Cross-site request');
+    const body = await jsonBody(ctx);
+    if (!body) return ctx.problem(415, 'Unsupported Media Type', 'Send JSON');
+    const rl = limiter.hit(`cforgot:${ctx.ip}`, 5, 15 * 60_000);
+    if (!rl.allowed) {
+      ctx.header('retry-after', String(Math.ceil((rl.resetAt - Date.now()) / 1000)));
+      return ctx.problem(429, 'Too Many Requests', 'Rate limit: 5 requests per 15 minutes');
+    }
+    const c = await findCustomerByEmail(body.email);
+    if (c && limiter.hit(`cforgot-acct:${c.id}`, 3, 60 * 60_000).allowed) await sendPasswordReset(c, langOf(ctx, body));
+    ctx.json(202, { accepted: true }); // same answer whether or not the account exists
+  });
+
+  router.post('/api/v1/account/password/reset', async (ctx) => {
+    noStore(ctx);
+    if (crossSite(ctx)) return ctx.problem(403, 'Forbidden', 'Cross-site request');
+    const body = await jsonBody(ctx);
+    if (!body) return ctx.problem(415, 'Unsupported Media Type', 'Send JSON');
+    const lang = langOf(ctx, body);
+    const peek = await useCustomerToken(body.token, 'reset', { consume: false });
+    if (!peek) return ctx.problem(410, 'Gone', 'The reset link is invalid, already used or expired', { reason: 'invalid_token' });
+    if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 200) {
+      return accountProblem(ctx, new AccountError(422, 'validation', [{ field: 'password', keyword: body.password ? 'minLength' : 'required', params: { limit: 8 } }]), lang);
+    }
+    const c = await useCustomerToken(body.token, 'reset');
+    if (!c) return ctx.problem(410, 'Gone', 'The reset link is invalid, already used or expired', { reason: 'invalid_token' });
+    const updated = await resetCustomerPassword(c.id, body.password);
+    const s = await createCustomerSession(c.id);
+    setCustomerCookie(ctx, s);
+    ctx.json(200, { customer: publicCustomer(updated), csrf_token: s.csrf });
   });
 
   router.get('/api/v1/account/me/enquiries', async (ctx) => {

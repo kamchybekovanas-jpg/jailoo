@@ -1,6 +1,6 @@
 // Customer accounts (travellers): registration, sign-in, sessions and "My enquiries".
 // Enquiries are linked to an account only when they are sent while signed in — never by
-// matching e-mail addresses, because addresses are not verified (no e-mail service).
+// matching e-mail addresses (an address may belong to someone else until it is confirmed).
 import { createHash, randomBytes } from 'node:crypto';
 import { q, q1 } from '../lib/db/index.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
@@ -26,7 +26,7 @@ export class AccountError extends Error {
 }
 
 export function publicCustomer(c) {
-  return c ? { id: c.id, email: c.email, name: c.name, phone: c.phone, language: c.language, created_at: c.created_at } : null;
+  return c ? { id: c.id, email: c.email, name: c.name, phone: c.phone, language: c.language, email_verified: Boolean(c.email_verified_at), created_at: c.created_at } : null;
 }
 
 /** Create an account. Throws AccountError(422 validation | 409 email_taken). */
@@ -132,9 +132,55 @@ export async function listCustomers({ search, limit = 200 } = {}) {
   }
   params.push(limit);
   return q(
-    `SELECT c.id, c.email, c.name, c.phone, c.language, c.created_at, c.last_login_at,
+    `SELECT c.id, c.email, c.name, c.phone, c.language, c.created_at, c.last_login_at, c.email_verified_at,
        (SELECT count(*)::int FROM enquiries e WHERE e.customer_id = c.id) AS enquiries
      FROM customers c ${where} ORDER BY c.id DESC LIMIT $${params.length}`,
     params,
   );
+}
+
+// ---------- e-mail confirmation and password reset ----------
+
+export const VERIFY_HOURS = 48;
+export const RESET_MINUTES = 60;
+
+/** One-time link token; earlier unused tokens of the same purpose stop working. */
+export async function createCustomerToken(customerId, purpose) {
+  const raw = token();
+  const ttl = purpose === 'verify' ? VERIFY_HOURS * 3600e3 : RESET_MINUTES * 60e3;
+  await q("UPDATE customer_tokens SET used_at = now() WHERE customer_id = $1 AND purpose = $2 AND used_at IS NULL", [customerId, purpose]);
+  await q('INSERT INTO customer_tokens (id, customer_id, purpose, expires_at) VALUES ($1,$2,$3,$4)', [sha(raw), customerId, purpose, new Date(Date.now() + ttl)]);
+  return raw;
+}
+
+/** Consume a token. Returns the customer row or null (unknown, used or expired). */
+export async function useCustomerToken(raw, purpose, { consume = true } = {}) {
+  if (!raw || typeof raw !== 'string' || raw.length > 100) return null;
+  const t = await q1('SELECT * FROM customer_tokens WHERE id = $1 AND purpose = $2', [sha(raw), purpose]);
+  if (!t || t.used_at || new Date(t.expires_at) < new Date()) return null;
+  if (consume) {
+    const done = await q1('UPDATE customer_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id', [t.id]);
+    if (!done) return null;
+  }
+  return q1('SELECT * FROM customers WHERE id = $1', [t.customer_id]);
+}
+
+export async function markEmailVerified(customerId) {
+  return q1('UPDATE customers SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1 RETURNING *', [customerId]);
+}
+
+/** New password from a reset link: also unlocks the account and signs out every other session. */
+export async function resetCustomerPassword(customerId, password) {
+  const { valid, errors } = validate({ required: ['password'], properties: { password: registerSchema.properties.password } }, { password });
+  if (!valid) throw new AccountError(422, 'validation', errors);
+  await q('UPDATE customer_sessions SET revoked_at = now() WHERE customer_id = $1 AND revoked_at IS NULL', [customerId]);
+  // Following the link proves the customer owns the address.
+  return q1(
+    'UPDATE customers SET password_hash = $2, failed_attempts = 0, locked_until = NULL, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1 RETURNING *',
+    [customerId, await hashPassword(String(password))],
+  );
+}
+
+export async function findCustomerByEmail(email) {
+  return q1('SELECT * FROM customers WHERE lower(email) = lower($1)', [String(email || '').trim().slice(0, 200)]);
 }

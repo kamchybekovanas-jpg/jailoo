@@ -268,3 +268,116 @@ test('rate limit: 10 registrations per hour per IP', async () => {
   assert.equal(r.status, 429);
   assert.ok(r.headers.get('retry-after'));
 });
+
+// ---------- e-mail confirmation and password reset ----------
+
+async function lastMailTo(email) {
+  const { runOnce } = await import('../../src/services/outbox.js');
+  while ((await runOnce({ limit: 100 })) > 0);
+  const { sentMail } = await import('../../src/lib/notify/mailer.js');
+  return sentMail.filter((m) => m.to === email).at(-1);
+}
+
+test('registration sends a confirmation email in the customer language; the link confirms the address', async () => {
+  const c = client(srv.base);
+  await registerViaPage(c, 'ky', { name: 'Бакыт', email: 'verify@example.com', password: 'verify-pass' });
+  let page = await (await c.req('/ky/account')).text();
+  assert.match(page, /Email дарегиңизди ырастаңыз/);
+  assert.match(page, /Ырастала элек/);
+  const mail = await lastMailTo('verify@example.com');
+  assert.ok(mail, 'confirmation email sent');
+  assert.match(mail.subject, /ырастаңыз/);
+  assert.match(mail.html, /Бакыт/);
+  const link = /https?:\/\/[^\s"<]+\/ky\/account\/verify\/[\w-]+/.exec(mail.text)[0];
+  const path = new URL(link).pathname;
+  const res = await c.req(path);
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/ky/account?verified=1');
+  page = await (await c.req('/ky/account?verified=1')).text();
+  assert.match(page, /Email ырасталды/);
+  assert.match(page, /Ырасталган/);
+  assert.ok(!page.includes('verify-banner'));
+  assert.ok((await q("SELECT email_verified_at FROM customers WHERE email = 'verify@example.com'"))[0].email_verified_at);
+  // a link works only once
+  assert.equal((await fetch(srv.base + path, { redirect: 'manual' })).status, 410);
+  const me = await (await c.req('/api/v1/account/me')).json();
+  assert.equal(me.customer.email_verified, true);
+});
+
+test('resend confirmation: new link replaces the old one, limited to one per minute', async () => {
+  const c = client(srv.base);
+  await registerViaPage(c, 'en', { name: 'Resend Person', email: 'resend@example.com', password: 'resend-pass' });
+  const first = await lastMailTo('resend@example.com');
+  const csrf = csrfOf(await (await c.req('/en/account')).text());
+  const r1 = await c.req('/en/account/verify/resend', { method: 'POST', form: { _csrf: csrf } });
+  assert.equal(r1.headers.get('location'), '/en/account?sent=1');
+  const second = await lastMailTo('resend@example.com');
+  assert.notEqual(first.id, second.id);
+  const r2 = await c.req('/en/account/verify/resend', { method: 'POST', form: { _csrf: csrf } });
+  assert.equal(r2.headers.get('location'), '/en/account?wait=1');
+  const oldPath = new URL(/https?:\/\/\S+\/verify\/[\w-]+/.exec(first.text)[0]).pathname;
+  assert.equal((await c.req(oldPath)).status, 410, 'old link stops working');
+  const newPath = new URL(/https?:\/\/\S+\/verify\/[\w-]+/.exec(second.text)[0]).pathname;
+  assert.equal((await c.req(newPath)).status, 303);
+});
+
+test('forgot password: same answer for unknown emails; reset link sets a new password, signs in, revokes old sessions', async () => {
+  const c = client(srv.base);
+  await registerViaPage(c, 'ru', { name: 'Forgetful', email: 'forgot@example.com', password: 'old-password' });
+  const oldSid = c.jar.get('jl_cid');
+  const d = client(srv.base);
+  const send = async (email) => {
+    const page = await (await d.req('/ru/account/forgot')).text();
+    return d.req('/ru/account/forgot', { method: 'POST', form: { _pre: pre(page), email } });
+  };
+  const unknown = await send('nobody@example.com');
+  const known = await send('FORGOT@example.com');
+  assert.equal(unknown.status, 200);
+  assert.equal(known.status, 200);
+  assert.equal(await unknown.text().then((x) => /Если аккаунт с таким email существует/.test(x)), true);
+  const mail = await lastMailTo('forgot@example.com');
+  assert.match(mail.subject, /Сброс пароля/);
+  const path = new URL(/https?:\/\/\S+\/ru\/account\/reset\/[\w-]+/.exec(mail.text)[0]).pathname;
+  const form = await (await d.req(path)).text();
+  assert.match(form, /forgot@example.com/);
+  const short = await d.req(path, { method: 'POST', form: { _pre: pre(form), password: '123' } });
+  assert.equal(short.status, 422);
+  const ok = await d.req(path, { method: 'POST', form: { _pre: pre(form), password: 'brand-new-password' } });
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get('location'), '/ru/account?reset=1');
+  assert.match(await (await d.req('/ru/account?reset=1')).text(), /Пароль изменён/);
+  assert.equal((await d.req(path)).status, 410, 'reset link works once');
+  const stale = await fetch(`${srv.base}/ru/account`, { headers: { cookie: `jl_cid=${oldSid}` }, redirect: 'manual' });
+  assert.equal(stale.status, 303, 'other sessions were signed out');
+  const api = await client(srv.base).req('/api/v1/account/login', { method: 'POST', json: { email: 'forgot@example.com', password: 'brand-new-password' } });
+  assert.equal(api.status, 200);
+  assert.equal((await api.json()).customer.email_verified, true);
+});
+
+test('JSON API: verify with token, resend, forgot (202 always), reset', async () => {
+  const c = client(srv.base);
+  const reg = await c.req('/api/v1/account/register', { method: 'POST', json: { name: 'Api Verify', email: 'apiverify@example.com', password: 'api-verify-1', lang: 'en' } });
+  const { csrf_token, customer } = await reg.json();
+  assert.equal(customer.email_verified, false);
+  const mail = await lastMailTo('apiverify@example.com');
+  const tokenValue = /\/verify\/([\w-]+)/.exec(mail.text)[1];
+  assert.equal((await c.req('/api/v1/account/verify/resend', { method: 'POST' })).status, 403, 'needs CSRF');
+  const resent = await c.req('/api/v1/account/verify/resend', { method: 'POST', headers: { 'x-csrf-token': csrf_token } });
+  assert.equal(resent.status, 202);
+  assert.equal((await c.req('/api/v1/account/verify', { method: 'POST', json: { token: tokenValue } })).status, 410, 'replaced by the resent link');
+  const fresh = /\/verify\/([\w-]+)/.exec((await lastMailTo('apiverify@example.com')).text)[1];
+  const v = await c.req('/api/v1/account/verify', { method: 'POST', json: { token: fresh } });
+  assert.equal(v.status, 200);
+  assert.equal((await v.json()).customer.email_verified, true);
+
+  const f1 = await c.req('/api/v1/account/password/forgot', { method: 'POST', json: { email: 'nobody@nowhere.test' } });
+  assert.equal(f1.status, 202);
+  const f2 = await c.req('/api/v1/account/password/forgot', { method: 'POST', json: { email: 'apiverify@example.com', lang: 'en' } });
+  assert.equal(f2.status, 202);
+  const rt = /\/reset\/([\w-]+)/.exec((await lastMailTo('apiverify@example.com')).text)[1];
+  assert.equal((await c.req('/api/v1/account/password/reset', { method: 'POST', json: { token: rt, password: 'x' } })).status, 422);
+  const r = await c.req('/api/v1/account/password/reset', { method: 'POST', json: { token: rt, password: 'api-verify-2' } });
+  assert.equal(r.status, 200);
+  assert.ok((await r.json()).csrf_token);
+  assert.equal((await c.req('/api/v1/account/password/reset', { method: 'POST', json: { token: rt, password: 'api-verify-3' } })).status, 410);
+});

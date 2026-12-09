@@ -46,12 +46,14 @@ export const config = Object.freeze({
     opsChatId: clean(env.TELEGRAM_OPS_CHAT_ID) || clean(env.TELEGRAM_CHAT_ID),
     apiBase: env.TELEGRAM_API_BASE || 'https://api.telegram.org',
   },
+  // Free Render blocks SMTP ports, so mail goes out over an HTTP API (Brevo, Resend or Postmark).
+  // Brevo: only BREVO_API_KEY is needed when the Brevo account uses the same address as ADMIN_EMAIL.
   email: {
-    provider: (env.EMAIL_PROVIDER || (env.EMAIL_API_KEY ? 'resend' : 'log')).toLowerCase(),
-    apiKey: env.EMAIL_API_KEY || '',
-    from: env.EMAIL_FROM || 'Jailoo <hello@jailoo.kg>',
-    staffTo: env.STAFF_NOTIFY_EMAIL || '',
-    ownerAlertTo: env.OWNER_ALERT_EMAIL || env.STAFF_NOTIFY_EMAIL || '',
+    provider: (clean(env.EMAIL_PROVIDER) || (clean(env.BREVO_API_KEY) ? 'brevo' : clean(env.EMAIL_API_KEY) ? 'resend' : 'log')).toLowerCase(),
+    apiKey: clean(env.BREVO_API_KEY) || clean(env.EMAIL_API_KEY),
+    from: String(env.EMAIL_FROM || '').trim() || (clean(env.BREVO_API_KEY) && clean(env.ADMIN_EMAIL) ? `Jailoo <${clean(env.ADMIN_EMAIL)}>` : 'Jailoo <hello@jailoo.kg>'),
+    staffTo: clean(env.STAFF_NOTIFY_EMAIL) || clean(env.ADMIN_EMAIL),
+    ownerAlertTo: clean(env.OWNER_ALERT_EMAIL) || clean(env.STAFF_NOTIFY_EMAIL) || clean(env.ADMIN_EMAIL),
     apiBase: env.EMAIL_API_BASE || '',
   },
   turnstile: {

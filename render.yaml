@@ -41,6 +41,12 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Real emails (free, 300/day): API key from brevo.com → SMTP & API → API keys.
+      # Sender = ADMIN_EMAIL unless EMAIL_FROM is set (it must be a verified sender in Brevo).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
 
 databases:
   - name: jailoo-db
